@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
 import "../clientarea/com.css";
@@ -25,6 +26,9 @@ function NotFound() {
 export default function AdminLayout() {
   const location = useLocation();
   const [access, setAccess] = useState<Access>("checking");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiMessage | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,6 +42,8 @@ export default function AdminLayout() {
 
 
       try {
+        // Bu uç kilit istemez; yetkisiz kullanıcıya yine 404 dönüyor.
+        const session = await api.adminSession();
       } catch (error) {
         // Sunucu yetkisize 404 döndürüyor; ağ hatasında da açmıyoruz.
         void (error instanceof HostingApiError);
@@ -50,13 +56,49 @@ export default function AdminLayout() {
     };
   }, []);
 
+    setBusy(true);
+    setError(null);
+    try {
+      setAccess("granted");
+    } catch (caught) {
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (access === "denied") return <NotFound />;
+
+  // Denetim sürerken boş ekran: kısa bir an "Yönetim" başlığı görünmesi
+  // bile bilgi sızdırır.
+
+  if (access === "locked") {
+    return (
+
+
+            {error && (
+                {t(error.key, error.vars)}
+              </p>
+            )}
+
+            <button
+              type="submit"
+            >
+              {t("ad.unlock")}
+            </button>
+          </form>
+
+          <Link
+            to="/clientarea"
+          >
+            {t("ad.backToPanel")}
+          </Link>
+        </div>
+      </main>
+    );
   }
 
-            {t("ad.title")}
 
-
-            >
-        </div>
 
         <Outlet />
   );
