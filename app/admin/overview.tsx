@@ -12,6 +12,8 @@ const num = (value: string | null | undefined) => Number(value ?? 0) || 0;
 
 export default function AdminOverview() {
 
+  };
+
   return (
       <PageHeader
         title={t("ad.overview")}
@@ -19,6 +21,7 @@ export default function AdminOverview() {
       />
 
       <AsyncSection state={state}>
+
 
 
       </AsyncSection>
