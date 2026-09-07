@@ -1,4 +1,14 @@
+import { Link } from "react-router";
+import { formatPrice } from "../data/plans";
 import { usePreferences } from "../i18n/context";
+
+/** bigint ve NUMERIC alanlar API'de metin döner. */
+const num = (value: string | null | undefined) => Number(value ?? 0) || 0;
+
+  return (
+    </Card>
+  );
+}
 
 export default function AdminOverview() {
 
@@ -9,12 +19,8 @@ export default function AdminOverview() {
       />
 
       <AsyncSection state={state}>
-          ];
 
-          return (
-            </div>
-          );
-        }}
+
       </AsyncSection>
     </div>
   );
