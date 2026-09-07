@@ -1,0 +1,255 @@
+import { useState } from "react";
+import { useApi } from "../api/use-api";
+import { apiMessage, type ApiMessage } from "../api/errors";
+import { formatPrice } from "../data/plans";
+import { usePreferences } from "../i18n/context";
+import { Card, PageHeader, AsyncSection, RefreshButton } from "../clientarea/ui";
+
+const inputClass =
+
+type Draft = {
+  monthlyPrice: string;
+  yearlyPrice: string;
+  active: boolean;
+  cpuLimit: string;
+  memoryMb: string;
+  diskGb: string;
+  appQuota: string;
+};
+
+const toDraft = (plan: AdminPlan): Draft => ({
+  monthlyPrice: plan.monthly_price,
+  yearlyPrice: plan.yearly_price,
+  active: plan.active,
+  cpuLimit: plan.cpu_limit ?? "",
+  memoryMb: plan.memory_mb?.toString() ?? "",
+  diskGb: plan.disk_gb?.toString() ?? "",
+  appQuota: plan.app_quota.toString(),
+});
+
+function PlanRow({
+  plan,
+  onSaved,
+}: {
+  plan: AdminPlan;
+  onSaved: (plan: AdminPlan) => void;
+}) {
+  const { t, pick, lang } = usePreferences();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Draft>(() => toDraft(plan));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiMessage | null>(null);
+
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const input: PlanUpdateInput = {
+        monthlyPrice: Number(draft.monthlyPrice),
+        yearlyPrice: Number(draft.yearlyPrice),
+        active: draft.active,
+        appQuota: draft.appQuota ? Number(draft.appQuota) : null,
+      };
+      const { plan: updated } = await api.adminUpdatePlan(plan.id, input);
+      onSaved(updated);
+      setEditing(false);
+    } catch (caught) {
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!editing) {
+    return (
+      <tr className="border-b border-panel-border last:border-0 hover:bg-panel-hover/40">
+        <th scope="row" className="px-4 py-3.5 text-left font-normal">
+          <span className="block text-sm text-fg">{pick(plan.name)}</span>
+          <span className="block font-mono text-xs text-panel-muted">{plan.id}</span>
+        </th>
+        <td className="px-4 py-3.5 text-xs text-panel-muted">{plan.category}</td>
+        <td className="px-4 py-3.5 text-sm text-fg">
+        </td>
+        <td className="px-4 py-3.5 text-sm text-fg">
+        </td>
+        <td className="px-4 py-3.5 text-xs text-panel-muted">
+        </td>
+        <td className="px-4 py-3.5 text-xs text-panel-muted">{plan.app_quota}</td>
+        <td className="px-4 py-3.5">
+          <span
+          >
+            {plan.active ? t("ad.planActive") : t("ad.planInactive")}
+          </span>
+        </td>
+        <td className="px-4 py-3.5 text-right">
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(toDraft(plan));
+              setEditing(true);
+            }}
+          >
+            {t("ad.editPlan")}
+          </button>
+        </td>
+      </tr>
+    );
+  }
+
+  return (
+    <tr className="border-b border-panel-border bg-panel-hover/30 last:border-0">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm font-medium text-fg">{pick(plan.name)}</span>
+          <span className="font-mono text-xs text-panel-muted">{plan.id}</span>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <label className="text-xs text-panel-muted">
+            {t("ad.monthlyPrice")}
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={draft.monthlyPrice}
+              onChange={(e) => set("monthlyPrice", e.target.value)}
+              className={`${inputClass} mt-1`}
+            />
+          </label>
+          <label className="text-xs text-panel-muted">
+            {t("ad.yearlyPrice")}
+            <input
+              type="number"
+              min={0}
+              step="0.01"
+              value={draft.yearlyPrice}
+              onChange={(e) => set("yearlyPrice", e.target.value)}
+              className={`${inputClass} mt-1`}
+            />
+          </label>
+          <label className="text-xs text-panel-muted">
+            {t("ad.appQuota")}
+            <input
+              type="number"
+              min={1}
+              value={draft.appQuota}
+              onChange={(e) => set("appQuota", e.target.value)}
+              className={`${inputClass} mt-1`}
+            />
+          </label>
+          <label className="flex items-end pb-1.5 text-xs text-panel-muted">
+            <span className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={draft.active}
+                onChange={(e) => set("active", e.target.checked)}
+                className="h-4 w-4 rounded border-panel-border"
+              />
+              {t("ad.planActive")}
+            </span>
+          </label>
+
+              <label className="text-xs text-panel-muted">
+                {t("ad.cpuLimit")}
+                <input
+                  type="number"
+                  min={0}
+                  step="0.25"
+                  value={draft.cpuLimit}
+                  onChange={(e) => set("cpuLimit", e.target.value)}
+                  className={`${inputClass} mt-1`}
+                />
+              </label>
+              <label className="text-xs text-panel-muted">
+                {t("ad.memoryMb")}
+                <input
+                  type="number"
+                  min={0}
+                  step="128"
+                  value={draft.memoryMb}
+                  onChange={(e) => set("memoryMb", e.target.value)}
+                  className={`${inputClass} mt-1`}
+                />
+              </label>
+              <label className="text-xs text-panel-muted">
+                {t("ad.diskGb")}
+                <input
+                  type="number"
+                  min={0}
+                  value={draft.diskGb}
+                  onChange={(e) => set("diskGb", e.target.value)}
+                  className={`${inputClass} mt-1`}
+                />
+              </label>
+        </div>
+
+
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            onClick={() => void save()}
+          >
+            {busy ? t("auth.pending") : t("ad.save")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setEditing(false)}
+          >
+            {t("ad.cancel")}
+          </button>
+        </div>
+      </th>
+    </tr>
+  );
+}
+
+export default function AdminPlans() {
+  const { t } = usePreferences();
+  const state = useApi(() => api.adminPlans().then((r) => r.plans), []);
+
+  const updateOne = (updated: AdminPlan) => {
+    state.setData((state.data ?? []).map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title={t("ad.plans")}
+        description={t("ad.plansLead")}
+        action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />}
+      />
+
+      <AsyncSection state={state}>
+        {(rows: AdminPlan[]) => (
+          <Card className="overflow-hidden">
+                <caption className="sr-only">{t("ad.plans")}</caption>
+                <thead>
+                  <tr className="border-b border-panel-border">
+                      (key, index) => (
+                        <th
+                          key={key || `spacer-${index}`}
+                          scope="col"
+                          className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-panel-muted"
+                        >
+                          {key ? t(key as "pa.colStatus") : ""}
+                        </th>
+                      ),
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((plan) => (
+                    <PlanRow key={plan.id} plan={plan} onSaved={updateOne} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
+      </AsyncSection>
+    </div>
+  );
+}

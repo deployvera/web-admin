@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Receipt } from "lucide-react";
+import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
@@ -7,7 +7,36 @@ import { badgeStatus, money } from "../clientarea/invoices/format";
 
 
 export default function AdminInvoices() {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<ApiMessage | null>(null);
 
+
+  const cancel = async (row: AdminInvoice) => {
+    setBusy(row.id);
+    setError(null);
+    try {
+      await api.adminCancelInvoice(row.id);
+      await state.reload();
+    } catch (caught) {
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const refund = async (row: AdminInvoice) => {
+    // Para geri veriliyor: yanlışlıkla tıklanması en pahalıya patlayacak
+    // işlem, ikinci bir onay burada yerinde.
+    setBusy(row.id);
+    setError(null);
+    try {
+      await state.reload();
+    } catch (caught) {
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
 
   return (
       <PageHeader
@@ -15,6 +44,7 @@ export default function AdminInvoices() {
         description={t("ad.invoicesLead")}
         action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />}
       />
+
 
 
       <AsyncSection

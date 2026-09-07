@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Server } from "lucide-react";
+import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
@@ -18,6 +18,24 @@ const FILTERS = [null, "ACTIVE", "PENDING", "SUSPENDED", "CANCELLED"] as const;
 
 export default function AdminServices() {
   const { t, pick, lang } = usePreferences();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<ApiMessage | null>(null);
+
+  const setStatus = async (row: AdminService, status: AdminService["status"]) => {
+    setBusy(row.id);
+    setError(null);
+    try {
+      await api.adminSetServiceStatus(row.id, status);
+      await state.reload();
+    } catch (caught) {
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+    void setStatus(row, "TERMINATED");
+  };
 
   return (
       <PageHeader
@@ -25,6 +43,7 @@ export default function AdminServices() {
         description={t("ad.servicesLead")}
         action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />}
       />
+
 
 
       <AsyncSection
