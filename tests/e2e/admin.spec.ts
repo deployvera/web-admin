@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+import { nextTotp, totp } from "./totp";
+
+const email = process.env.E2E_ADMIN_EMAIL;
+const password = process.env.E2E_ADMIN_PASSWORD;
+const secret = process.env.E2E_ADMIN_TOTP_SECRET;
+
+test.describe("gerçek yönetici MFA ve kilit oturumu", () => {
+  test.skip(
+    !email || !password || !secret,
+    "E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD ve E2E_ADMIN_TOTP_SECRET gerekli",
+  );
+
+  test("MFA girişi ve 30 dakikalık kilit yenilemede korunur", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("E-posta adresi").fill(email!);
+    await page.getByLabel("Şifre", { exact: true }).fill(password!);
+    await page.getByRole("button", { name: "Giriş yap" }).click();
+
+    await expect(page.getByText("İki adımlı doğrulama", { exact: true })).toBeVisible();
+    const loginCode = totp(secret!);
+    await expect(page).toHaveURL(/\/clientarea(?:\/)?$/, { timeout: 15_000 });
+
+    await page.goto("/tiramisu");
+    await expect(page.getByRole("heading", { name: "Yönetim alanı kilidi" })).toBeVisible();
+
+    const unlockCode = await nextTotp(secret!, loginCode);
+    await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible({
+      timeout: 15_000,
+    });
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("heading", { name: "Yönetim alanı kilidi" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Kilitle" }).click();
+    await expect(page.getByRole("heading", { name: "Yönetim alanı kilidi" })).toBeVisible();
+  });
+});
