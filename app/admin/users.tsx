@@ -5,11 +5,106 @@ import { DateText } from "../components/datetime";
 const STATUS_TONES: Record<string, string> = {
 };
 
+/**
+ * Şifre sıfırlama kutusu.
+ *
+ * İki yol var ve ikisi de yerinde: bağlantı göndermek (hiçbir yerde düz
+ * metin şifre durmaz — önerilen), ya da geçici şifre atamak (kullanıcıya
+ * telefonla söylenecekse). Geçici şifre YALNIZCA burada bir kez görünüyor.
+ */
+function ResetDialog({
+  user,
+  onClose,
+  onDone,
+}: {
+  user: AdminUser;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const { t } = usePreferences();
+  const [busy, setBusy] = useState(false);
+  const [temp, setTemp] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<ApiMessage | null>(null);
+
+  const run = async (mode: "link" | "temp") => {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.adminResetPassword(user.id, mode);
+      if (mode === "temp") setTemp(result.tempPassword ?? null);
+      else setSent(true);
+      onDone();
+    } catch (caught) {
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-panel-border bg-panel-card p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-fg">{t("ad.resetPassword")}</h2>
+            <p className="mt-1 truncate text-xs text-panel-muted">{user.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.cancel")}
+            className="shrink-0 rounded-lg p-1.5 text-panel-muted transition-colors hover:bg-panel-hover hover:text-fg"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {temp ? (
+          <div className="mt-5">
+            <code className="mt-3 block rounded-xl bg-panel-bg p-4 text-center font-mono text-lg text-fg">
+              {temp}
+            </code>
+          </div>
+        ) : sent ? (
+          <p className="mt-5 text-sm text-fg">{t("ad.resetLinkSent")}</p>
+        ) : (
+          <>
+            <p className="mt-4 text-xs leading-relaxed text-panel-muted">{t("ad.resetHint")}</p>
+
+            <div className="mt-5 space-y-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void run("link")}
+              >
+                <Link2 size={15} />
+                {t("ad.resetLink")}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void run("temp")}
+                className="flex w-full items-center gap-2.5 rounded-xl border border-panel-border px-4 py-2.5 text-sm text-fg transition-colors hover:bg-panel-hover disabled:opacity-50"
+              >
+                <KeyRound size={15} />
+                {t("ad.resetTemp")}
+              </button>
+            </div>
+          </>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+export default function AdminUsers() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
+  const [resetting, setResetting] = useState<AdminUser | null>(null);
 
 
   const toggleStatus = async (user: AdminUser) => {
@@ -37,6 +132,14 @@ const STATUS_TONES: Record<string, string> = {
       <AsyncSection state={state}>
         )}
       </AsyncSection>
+
+      {resetting && (
+        <ResetDialog
+          user={resetting}
+          onClose={() => setResetting(null)}
+          onDone={() => void state.reload()}
+        />
+      )}
     </div>
   );
 }
