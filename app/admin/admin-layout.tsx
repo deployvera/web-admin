@@ -19,6 +19,7 @@ import "../clientarea/client-panel.css";
  * çünkü çerez kullanıcının elle düzenleyebileceği bir ipucu.
  */
 
+type Access = "checking" | "needsMfa" | "locked" | "granted" | "denied";
 
 function NotFound() {
 }
@@ -44,6 +45,9 @@ export default function AdminLayout() {
       try {
         // Bu uç kilit istemez; yetkisiz kullanıcıya yine 404 dönüyor.
         const session = await api.adminSession();
+        if (cancelled) return;
+
+        else setAccess(session.unlocked ? "granted" : "locked");
       } catch (error) {
         // Sunucu yetkisize 404 döndürüyor; ağ hatasında da açmıyoruz.
         void (error instanceof HostingApiError);
@@ -71,6 +75,20 @@ export default function AdminLayout() {
 
   // Denetim sürerken boş ekran: kısa bir an "Yönetim" başlığı görünmesi
   // bile bilgi sızdırır.
+
+  if (access === "needsMfa") {
+    return (
+            {t("mfa.start")}
+          </Link>
+          <Link
+            to="/clientarea"
+          >
+            {t("ad.backToPanel")}
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   if (access === "locked") {
     return (
