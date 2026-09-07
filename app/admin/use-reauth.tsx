@@ -1,0 +1,110 @@
+import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { apiMessage, type ApiMessage } from "../api/errors";
+import { usePreferences } from "../i18n/context";
+
+/**
+ *
+ * Kilit (admin/unlock) zaten 30 dakika açık kalıyor — o pencerede
+ * tarayıcı sekmesi başkasının eline geçerse fiyat değiştirebilir, hizmet
+ * çağrılır: geçerli bir onay varsa anında döner, yoksa modal açıp
+ * bekler. Onay reddedilirse (yanlış şifre/kod, vazgeçme) çağıran taraf
+ * işlemi hiç göndermez.
+ */
+
+type ReauthContextValue = {
+};
+
+const ReauthContext = createContext<ReauthContextValue | null>(null);
+
+/** Kullanıcı modalı vazgeçerek kapattı — hata değil, hiç göstermemeli. */
+export const isReauthCancelled = (error: unknown) =>
+  error instanceof Error && error.message === "REAUTH_CANCELLED";
+
+export function useReauth(): ReauthContextValue {
+  const value = useContext(ReauthContext);
+  if (!value) throw new Error("useReauth yalnızca <ReauthProvider> içinde kullanılabilir");
+  return value;
+}
+
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiMessage | null>(null);
+
+  // Bekleyen çağıranın promise'ini burada tutuyoruz; modal kapanınca
+  // resolve/reject edilir.
+
+  const closeAndReject = useCallback(() => {
+    pending.current?.reject(new Error("REAUTH_CANCELLED"));
+    pending.current = null;
+    setOpen(false);
+    setPassword("");
+    setError(null);
+  }, []);
+
+    });
+  }, []);
+
+    setBusy(true);
+    setError(null);
+    try {
+      pending.current?.resolve();
+      pending.current = null;
+      setOpen(false);
+      setPassword("");
+    } catch (caught) {
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <ReauthContext.Provider value={{ ensureReauth }}>
+      {children}
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-fg">{t("ad.reauthTitle")}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeAndReject}
+                aria-label={t("common.cancel")}
+                className="shrink-0 rounded-lg p-1.5 text-panel-muted transition-colors hover:bg-panel-hover hover:text-fg"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+              <div>
+                <label className="block text-xs font-medium text-panel-muted">
+                  {t("pc.current")}
+                </label>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  autoFocus
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </div>
+
+                />
+
+
+              <button
+                type="submit"
+              >
+                {busy ? t("auth.pending") : t("ad.reauthConfirm")}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </ReauthContext.Provider>
+  );
+}

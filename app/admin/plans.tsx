@@ -4,6 +4,7 @@ import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { usePreferences } from "../i18n/context";
 import { Card, PageHeader, AsyncSection, RefreshButton } from "../clientarea/ui";
+import { isReauthCancelled, useReauth } from "./use-reauth";
 
 const inputClass =
 
@@ -35,6 +36,7 @@ function PlanRow({
   onSaved: (plan: AdminPlan) => void;
 }) {
   const { t, pick, lang } = usePreferences();
+  const { ensureReauth } = useReauth();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>(() => toDraft(plan));
   const [busy, setBusy] = useState(false);
@@ -47,6 +49,9 @@ function PlanRow({
     setBusy(true);
     setError(null);
     try {
+      // Fiyat/limit gibi geri dönüşü zor bir değişiklikten önce şifre +
+      // TOTP tekrar isteniyor; geçerli bir onay varsa anında geçer.
+
       const input: PlanUpdateInput = {
         monthlyPrice: Number(draft.monthlyPrice),
         yearlyPrice: Number(draft.yearlyPrice),
@@ -57,6 +62,7 @@ function PlanRow({
       onSaved(updated);
       setEditing(false);
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       setError(apiMessage(caught));
     } finally {
       setBusy(false);

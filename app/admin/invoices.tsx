@@ -4,9 +4,11 @@ import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { badgeStatus, money } from "../clientarea/invoices/format";
+import { isReauthCancelled, useReauth } from "./use-reauth";
 
 
 export default function AdminInvoices() {
+  const { ensureReauth } = useReauth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
 
@@ -18,6 +20,7 @@ export default function AdminInvoices() {
       await api.adminCancelInvoice(row.id);
       await state.reload();
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       setError(apiMessage(caught));
     } finally {
       setBusy(null);
@@ -32,6 +35,7 @@ export default function AdminInvoices() {
     try {
       await state.reload();
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       setError(apiMessage(caught));
     } finally {
       setBusy(null);

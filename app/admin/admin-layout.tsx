@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ReauthProvider } from "./use-reauth";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
@@ -118,6 +119,5 @@ export default function AdminLayout() {
 
 
 
-        <Outlet />
   );
 }

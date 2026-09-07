@@ -3,6 +3,7 @@ import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
+import { isReauthCancelled, useReauth } from "./use-reauth";
 
 /** Hizmet durumları büyük harf; rozetin anahtarları küçük harf. */
 const BADGE: Record<string, string> = {
@@ -18,6 +19,7 @@ const FILTERS = [null, "ACTIVE", "PENDING", "SUSPENDED", "CANCELLED"] as const;
 
 export default function AdminServices() {
   const { t, pick, lang } = usePreferences();
+  const { ensureReauth } = useReauth();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
 
@@ -28,6 +30,7 @@ export default function AdminServices() {
       await api.adminSetServiceStatus(row.id, status);
       await state.reload();
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       setError(apiMessage(caught));
     } finally {
       setBusy(null);

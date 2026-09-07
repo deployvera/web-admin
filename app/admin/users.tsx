@@ -1,6 +1,7 @@
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
+import { isReauthCancelled, useReauth } from "./use-reauth";
 
 const STATUS_TONES: Record<string, string> = {
 };
@@ -22,6 +23,7 @@ function ResetDialog({
   onDone: () => void;
 }) {
   const { t } = usePreferences();
+  const { ensureReauth } = useReauth();
   const [busy, setBusy] = useState(false);
   const [temp, setTemp] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -36,6 +38,7 @@ function ResetDialog({
       else setSent(true);
       onDone();
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       setError(apiMessage(caught));
     } finally {
       setBusy(false);
@@ -100,6 +103,7 @@ function ResetDialog({
 }
 
 export default function AdminUsers() {
+  const { ensureReauth } = useReauth();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -115,6 +119,7 @@ export default function AdminUsers() {
       await api.adminSetUserStatus(user.id, next);
       await state.reload();
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       setError(apiMessage(caught));
     } finally {
       setBusy(null);
