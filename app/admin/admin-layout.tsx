@@ -1,4 +1,10 @@
 import { useEffect, useState } from "react";
+import {
+  adminUnlockMillisRemaining,
+  api,
+  HostingApiError,
+  ensureAccessToken,
+} from "../api/client";
 import { ReauthProvider } from "./use-reauth";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
@@ -61,9 +67,21 @@ export default function AdminLayout() {
     };
   }, []);
 
+  useEffect(() => {
+    if (access !== "granted") return;
+    const remaining = adminUnlockMillisRemaining();
+    if (remaining <= 0) {
+      setAccess("locked");
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAccess("locked");
+    }, remaining);
+
     setBusy(true);
     setError(null);
     try {
+      // Aynı sekmede yenileme yapılsa da sunucunun verdiği süre boyunca açık kalır.
       setAccess("granted");
     } catch (caught) {
       setError(apiMessage(caught));
@@ -76,9 +94,16 @@ export default function AdminLayout() {
 
   // Denetim sürerken boş ekran: kısa bir an "Yönetim" başlığı görünmesi
   // bile bilgi sızdırır.
+  if (access === "checking")
+    return <div className="min-h-screen bg-panel-bg" />;
 
   if (access === "needsMfa") {
     return (
+            {t("ad.setupTitle")}
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-panel-muted">
+            {t("ad.setupLead")}
+          </p>
             {t("mfa.start")}
           </Link>
           <Link
@@ -93,7 +118,15 @@ export default function AdminLayout() {
 
   if (access === "locked") {
     return (
+            {t("ad.unlockTitle")}
+          </h1>
+          <p className="mt-2 text-xs leading-relaxed text-panel-muted">
+          </p>
 
+          <form
+            method="post"
+            className="mt-5 space-y-3"
+          >
 
             {error && (
                 {t(error.key, error.vars)}
