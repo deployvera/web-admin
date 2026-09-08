@@ -56,6 +56,9 @@ function PlanRow({
         monthlyPrice: Number(draft.monthlyPrice),
         yearlyPrice: Number(draft.yearlyPrice),
         active: draft.active,
+        cpuLimit: draft.cpuLimit ? Number(draft.cpuLimit) : null,
+        memoryMb: draft.memoryMb ? Number(draft.memoryMb) : null,
+        diskGb: draft.diskGb ? Number(draft.diskGb) : null,
         appQuota: draft.appQuota ? Number(draft.appQuota) : null,
       };
       const { plan: updated } = await api.adminUpdatePlan(plan.id, input);
@@ -82,6 +85,7 @@ function PlanRow({
         <td className="px-4 py-3.5 text-sm text-fg">
         </td>
         <td className="px-4 py-3.5 text-xs text-panel-muted">
+          {`${plan.cpu_limit ?? "—"} vCPU · ${plan.memory_mb ?? "—"} MB · ${plan.disk_gb ?? "—"} GB`}
         </td>
         <td className="px-4 py-3.5 text-xs text-panel-muted">{plan.app_quota}</td>
         <td className="px-4 py-3.5">
@@ -157,6 +161,7 @@ function PlanRow({
             </span>
           </label>
 
+          <>
               <label className="text-xs text-panel-muted">
                 {t("ad.cpuLimit")}
                 <input
@@ -189,6 +194,7 @@ function PlanRow({
                   className={`${inputClass} mt-1`}
                 />
               </label>
+          </>
         </div>
 
 
