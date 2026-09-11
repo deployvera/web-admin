@@ -27,6 +27,20 @@ export default function AdminInvoices() {
     }
   };
 
+  const approveTransfer = async (row: AdminInvoice) => {
+    if (!reference) return;
+    setBusy(row.id);
+    setError(null);
+    try {
+      await state.reload();
+    } catch (caught) {
+      if (isReauthCancelled(caught)) return;
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const refund = async (row: AdminInvoice) => {
     // Para geri veriliyor: yanlışlıkla tıklanması en pahalıya patlayacak
     // işlem, ikinci bir onay burada yerinde.
