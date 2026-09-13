@@ -15,7 +15,6 @@ const BADGE: Record<string, string> = {
   TERMINATED: "closed",
 };
 
-const FILTERS = [null, "ACTIVE", "PENDING", "SUSPENDED", "CANCELLED"] as const;
 
 export default function AdminServices() {
   const { t, pick, lang } = usePreferences();
