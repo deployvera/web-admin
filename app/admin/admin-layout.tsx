@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import {
   adminUnlockMillisRemaining,
   api,
+  clearAdminSecurity,
   HostingApiError,
   ensureAccessToken,
+  syncAdminSecurityFromPeers,
 } from "../api/client";
 import { ReauthProvider } from "./use-reauth";
 import { apiMessage, type ApiMessage } from "../api/errors";
@@ -48,6 +50,12 @@ export default function AdminLayout() {
         return;
       }
 
+      await Promise.all([
+        ensureAccessToken(),
+        // Yeni sekme açıldığında açık kardeş sekmedeki 30 dakikalık kilit
+        // ve 5 dakikalık reauth kanıtını kısa süre bekleyip devral.
+        syncAdminSecurityFromPeers(),
+      ]);
 
       try {
         // Bu uç kilit istemez; yetkisiz kullanıcıya yine 404 dönüyor.
@@ -75,6 +83,7 @@ export default function AdminLayout() {
       return;
     }
     const timer = window.setTimeout(() => {
+      clearAdminSecurity();
       setAccess("locked");
     }, remaining);
 
