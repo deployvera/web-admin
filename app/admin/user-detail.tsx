@@ -11,6 +11,8 @@ import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import { formatPrice } from "../data/plans";
 import { isReauthCancelled, useReauth } from "./use-reauth";
+import { AdminDeploymentBuilds } from "./deployment-builds";
+import { safeExternalUrl } from "../lib/safe-external-url";
 
 const copy = {
 };
@@ -24,6 +26,13 @@ function Section({ title, icon: Icon, children }: { title: string; icon: typeof 
 function Empty({ label }: { label: string }) {
   return <Card className="p-6 text-sm text-panel-muted">{label}</Card>;
 }
+
+const deploymentSiteUrl = (deployment: AdminDeployment) => deployment.custom_domain
+  ? safeExternalUrl(deployment.custom_domain, true)
+  : safeExternalUrl(deployment.domain);
+
+const deploymentRepositoryUrl = (deployment: AdminDeployment) =>
+  safeExternalUrl(deployment.repo_url);
 
 export default function AdminUserDetail() {
   const { id } = useParams();
@@ -69,6 +78,7 @@ export default function AdminUserDetail() {
     <div className="space-y-8">
       <Link to="/tiramisu/users" className="inline-flex items-center gap-2 text-sm text-panel-muted transition-colors hover:text-fg"><ArrowLeft size={16} />{pick(copy.back)}</Link>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      </div>
 
       <AsyncSection state={state}>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
