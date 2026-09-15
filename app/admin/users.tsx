@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
@@ -113,6 +114,12 @@ export default function AdminUsers() {
   const [error, setError] = useState<ApiMessage | null>(null);
   const [resetting, setResetting] = useState<AdminUser | null>(null);
 
+  // Yazmayı bitirdikten kısa süre sonra aramayı gönderir. Böylece Enter'a
+  // gerek kalmaz, fakat her tuş vuruşunda API'ye istek de yağdırılmaz.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
 
   const toggleStatus = async (user: AdminUser) => {
