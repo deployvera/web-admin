@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
 import {
 } from "lucide-react";
 import { apiMessage, type ApiMessage } from "../api/errors";
@@ -22,7 +21,6 @@ export default function AdminDeploymentDetail() {
   const { id = "" } = useParams();
   const { t, pick } = usePreferences();
   const { ensureReauth } = useReauth();
-  const state = useApi(() => api.adminDeployment(id), [id]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
   const [logsOpen, setLogsOpen] = useState(false);
