@@ -11,6 +11,8 @@ const inputClass =
 type Draft = {
   monthlyPrice: string;
   yearlyPrice: string;
+  monthlyPriceUsd: string;
+  yearlyPriceUsd: string;
   active: boolean;
   cpuLimit: string;
   memoryMb: string;
@@ -21,6 +23,8 @@ type Draft = {
 const toDraft = (plan: AdminPlan): Draft => ({
   monthlyPrice: plan.monthly_price,
   yearlyPrice: plan.yearly_price,
+  monthlyPriceUsd: plan.monthly_price_usd ?? "",
+  yearlyPriceUsd: plan.yearly_price_usd ?? "",
   active: plan.active,
   cpuLimit: plan.cpu_limit ?? "",
   memoryMb: plan.memory_mb?.toString() ?? "",
@@ -55,6 +59,8 @@ function PlanRow({
       const input: PlanUpdateInput = {
         monthlyPrice: Number(draft.monthlyPrice),
         yearlyPrice: Number(draft.yearlyPrice),
+        monthlyPriceUsd: Number(draft.monthlyPriceUsd),
+        yearlyPriceUsd: Number(draft.yearlyPriceUsd),
         active: draft.active,
         cpuLimit: draft.cpuLimit ? Number(draft.cpuLimit) : null,
         memoryMb: draft.memoryMb ? Number(draft.memoryMb) : null,
@@ -81,8 +87,16 @@ function PlanRow({
         </th>
         <td className="px-4 py-3.5 text-xs text-panel-muted">{plan.category}</td>
         <td className="px-4 py-3.5 text-sm text-fg">
+          {formatPrice(Number(plan.monthly_price) || 0, lang, "TRY")}
         </td>
         <td className="px-4 py-3.5 text-sm text-fg">
+          {formatPrice(Number(plan.yearly_price) || 0, lang, "TRY")}
+        </td>
+        <td className="px-4 py-3.5 text-sm text-fg">
+          {plan.monthly_price_usd == null ? "—" : formatPrice(Number(plan.monthly_price_usd), lang, "USD")}
+        </td>
+        <td className="px-4 py-3.5 text-sm text-fg">
+          {plan.yearly_price_usd == null ? "—" : formatPrice(Number(plan.yearly_price_usd), lang, "USD")}
         </td>
         <td className="px-4 py-3.5 text-xs text-panel-muted">
           {`${plan.cpu_limit ?? "—"} vCPU · ${plan.memory_mb ?? "—"} MB · ${plan.disk_gb ?? "—"} GB`}
@@ -138,6 +152,14 @@ function PlanRow({
               onChange={(e) => set("yearlyPrice", e.target.value)}
               className={`${inputClass} mt-1`}
             />
+          </label>
+          <label className="text-xs text-panel-muted">
+            {t("ad.monthlyPriceUsd")}
+            <input type="number" min={0} step="0.01" required value={draft.monthlyPriceUsd} onChange={(e) => set("monthlyPriceUsd", e.target.value)} className={`${inputClass} mt-1`} />
+          </label>
+          <label className="text-xs text-panel-muted">
+            {t("ad.yearlyPriceUsd")}
+            <input type="number" min={0} step="0.01" required value={draft.yearlyPriceUsd} onChange={(e) => set("yearlyPriceUsd", e.target.value)} className={`${inputClass} mt-1`} />
           </label>
           <label className="text-xs text-panel-muted">
             {t("ad.appQuota")}
@@ -201,6 +223,7 @@ function PlanRow({
         <div className="mt-4 flex gap-2">
           <button
             type="button"
+            disabled={busy || !draft.monthlyPriceUsd || !draft.yearlyPriceUsd}
             onClick={() => void save()}
           >
             {busy ? t("auth.pending") : t("ad.save")}
