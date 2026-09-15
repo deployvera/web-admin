@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
@@ -5,6 +6,7 @@ import { isReauthCancelled, useReauth } from "./use-reauth";
 
 const STATUS_TONES: Record<string, string> = {
 };
+
 
 /**
  * Şifre sıfırlama kutusu.
@@ -103,6 +105,7 @@ function ResetDialog({
 }
 
 export default function AdminUsers() {
+  const { t, pick } = usePreferences();
   const { ensureReauth } = useReauth();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
