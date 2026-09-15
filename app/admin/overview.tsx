@@ -5,6 +5,9 @@ import { usePreferences } from "../i18n/context";
 /** bigint ve NUMERIC alanlar API'de metin döner. */
 const num = (value: string | null | undefined) => Number(value ?? 0) || 0;
 
+
+};
+
   return (
     </Card>
   );
