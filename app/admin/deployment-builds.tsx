@@ -15,6 +15,7 @@ const tone: Record<string, string> = {
   const [log, setLog] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const commitMessage = build.commitMessage?.replace(/\s+/g, " ").trim() || null;
 
   const loadLog = useCallback(async () => {
     setLoading(true);
@@ -45,6 +46,17 @@ const tone: Record<string, string> = {
         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-panel-bg/60"
       >
         {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs">
+          {build.commit && (
+            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-fg">
+              <GitCommit size={12} className="text-panel-muted" />
+              {build.commit}
+            </span>
+          )}
+          {build.commit && commitMessage && <span className="text-fg-subtle">—</span>}
+          <span className="truncate text-panel-muted" title={commitMessage || undefined}>
+            {commitMessage || (build.startedAt ? <DateText value={build.startedAt} withTime /> : "—")}
+          </span>
         </span>
         <span className="w-20 shrink-0 text-right text-xs text-fg">
           {build.durationSeconds === null ? "—" : formatDuration(build.durationSeconds, lang)}
