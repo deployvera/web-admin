@@ -28,10 +28,14 @@ export default function AdminInvoices() {
   };
 
   const approveTransfer = async (row: AdminInvoice) => {
+    if (!transferDescription || transferDescription !== row.number) {
+      return;
+    }
     if (!reference) return;
     setBusy(row.id);
     setError(null);
     try {
+      await api.adminApproveTransfer(row.id, reference, transferDescription);
       await state.reload();
     } catch (caught) {
       if (isReauthCancelled(caught)) return;
