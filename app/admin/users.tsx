@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { adminActionIntent, api, type AdminUser } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
@@ -36,6 +37,7 @@ function ResetDialog({
     setBusy(true);
     setError(null);
     try {
+      await ensureReauth(adminActionIntent.userPasswordReset(user.id));
       const result = await api.adminResetPassword(user.id, mode);
       if (mode === "temp") setTemp(result.tempPassword ?? null);
       else setSent(true);
@@ -127,6 +129,7 @@ export default function AdminUsers() {
     setBusy(user.id);
     setError(null);
     try {
+      await ensureReauth(adminActionIntent.userStatus(user.id));
       await api.adminSetUserStatus(user.id, next);
       await state.reload();
     } catch (caught) {

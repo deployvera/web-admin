@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminActionIntent, api, type AdminService } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
@@ -26,6 +27,7 @@ export default function AdminServices() {
     setBusy(row.id);
     setError(null);
     try {
+      await ensureReauth(adminActionIntent.serviceStatus(row.id));
       await api.adminSetServiceStatus(row.id, status);
       await state.reload();
     } catch (caught) {

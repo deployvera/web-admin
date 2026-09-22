@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
 } from "lucide-react";
+import { adminActionIntent, api, type AdminDeployment } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
@@ -31,6 +32,7 @@ export default function AdminDeploymentDetail() {
   const runAction = async (action: "deploy" | "start" | "stop" | "restart") => {
     setBusy(action); setError(null);
     try {
+      await ensureReauth(adminActionIntent.deploymentAction(id, action));
       await api.adminDeploymentAction(id, action);
       await state.reload();
     } catch (caught) {
@@ -42,6 +44,7 @@ export default function AdminDeploymentDetail() {
     event.preventDefault();
     setBusy("mail"); setError(null); setSent(false);
     try {
+      await ensureReauth(adminActionIntent.deploymentContact(id));
       await api.adminDeploymentContact(id, subject.trim(), message.trim());
       setSent(true); setMessage("");
     } catch (caught) {

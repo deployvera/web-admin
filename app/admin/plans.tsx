@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { adminActionIntent, api, type AdminPlan, type PlanUpdateInput } from "../api/client";
 import { useApi } from "../api/use-api";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
@@ -55,6 +56,7 @@ function PlanRow({
     try {
       // Fiyat/limit gibi geri dönüşü zor bir değişiklikten önce şifre +
       // TOTP tekrar isteniyor; geçerli bir onay varsa anında geçer.
+      await ensureReauth(adminActionIntent.planUpdate(plan.id));
 
       const input: PlanUpdateInput = {
         monthlyPrice: Number(draft.monthlyPrice),

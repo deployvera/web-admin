@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { api, hasValidAdminReauth, setAdminReauth, type ReauthIntent } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 
@@ -13,6 +14,7 @@ import { usePreferences } from "../i18n/context";
  */
 
 type ReauthContextValue = {
+  ensureReauth: (intent?: ReauthIntent) => Promise<void>;
 };
 
 const ReauthContext = createContext<ReauthContextValue | null>(null);
@@ -34,6 +36,11 @@ export function useReauth(): ReauthContextValue {
 
   // Bekleyen çağıranın promise'ini burada tutuyoruz; modal kapanınca
   // resolve/reject edilir.
+  const pending = useRef<{
+    resolve: () => void;
+    reject: (reason: Error) => void;
+    intent?: ReauthIntent;
+  } | null>(null);
 
   const closeAndReject = useCallback(() => {
     pending.current?.reject(new Error("REAUTH_CANCELLED"));
@@ -43,12 +50,16 @@ export function useReauth(): ReauthContextValue {
     setError(null);
   }, []);
 
-    });
-  }, []);
+  const ensureReauth = useCallback((intent?: ReauthIntent) => {
+    if (hasValidAdminReauth(intent)) return Promise.resolve();
+
 
     setBusy(true);
     setError(null);
     try {
+      const intent = pending.current?.intent;
+      const result = await api.adminReauth(password, code, intent);
+      setAdminReauth(result.token, result.expiresInSeconds, intent);
       pending.current?.resolve();
       pending.current = null;
       setOpen(false);

@@ -5,6 +5,7 @@ import {
   Receipt, RefreshCw, Rocket, Server, Square, Terminal, UserRound,
 } from "lucide-react";
 import {
+  adminActionIntent, api, type AdminCustomerWorkspace, type AdminDeployment, type AdminService,
 } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
@@ -57,6 +58,7 @@ export default function AdminUserDetail() {
   const serviceAction = async (service: AdminService, status: "ACTIVE" | "SUSPENDED" | "TERMINATED") => {
     setBusy(service.id); setError(null);
     try {
+      await ensureReauth(adminActionIntent.serviceStatus(service.id));
       await api.adminSetServiceStatus(service.id, status);
       await state.reload();
     } catch (caught) {
@@ -67,6 +69,7 @@ export default function AdminUserDetail() {
   const deploymentAction = async (deployment: AdminDeployment, action: "deploy" | "start" | "stop" | "restart") => {
     setBusy(deployment.id); setError(null);
     try {
+      await ensureReauth(adminActionIntent.deploymentAction(deployment.id, action));
       await api.adminDeploymentAction(deployment.id, action);
       await state.reload();
     } catch (caught) {
