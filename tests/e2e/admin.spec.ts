@@ -35,6 +35,15 @@ test.describe("gerçek yönetici MFA ve kilit oturumu", () => {
     });
     await expect(page.getByRole("heading", { name: "Yönetim alanı kilidi" })).toHaveCount(0);
 
+    const failedDeployments = page.locator('a[href="/tiramisu/deployments?status=failed"]').first();
+    await expect(failedDeployments).toBeVisible();
+    await failedDeployments.click();
+    await expect(page).toHaveURL(/\/tiramisu\/deployments\?status=failed$/);
+    await expect(page.getByRole("button", { name: "Başarısız" })).toHaveAttribute("aria-pressed", "true");
+
+    await page.goto("/tiramisu");
+    await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible();
+
     await page.getByRole("button", { name: "Kilitle" }).click();
     await expect(page.getByRole("heading", { name: "Yönetim alanı kilidi" })).toBeVisible();
   });

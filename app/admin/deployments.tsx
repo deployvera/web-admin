@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { api, type AdminDeployment } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { DateText, TimeAgo } from "../components/datetime";
@@ -7,11 +8,17 @@ import { Card, PageHeader, AsyncSection, EmptyState, RefreshButton } from "../cl
 import { DeployStatus, isTransitional } from "../clientarea/deployments/status";
 
 
+
+function filterFrom(value: string | null): Filter {
+}
+
 const copy = {
 };
 
 export default function AdminDeployments() {
   const { t, pick } = usePreferences();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = filterFrom(searchParams.get("status"));
   const [search, setSearch] = useState("");
   const state = useApi(() => api.adminDeployments().then((result) => result.deployments), []);
   const busy = (state.data ?? []).some((deployment) => isTransitional(deployment.status));
@@ -21,9 +28,16 @@ export default function AdminDeployments() {
     return (state.data ?? []).filter((row) => {
       if (filter === "failed" && row.status !== "FAILED") return false;
       if (filter === "live" && row.status !== "LIVE") return false;
+      if (filter === "progress" && !isTransitional(row.status)) return false;
         .some((value) => String(value ?? "").toLocaleLowerCase().includes(needle));
     });
   }, [state.data, filter, search]);
+
+  const setFilter = (next: Filter) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === "all") params.delete("status");
+    else params.set("status", next);
+  };
 
 
 }

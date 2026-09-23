@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminInvoice } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
@@ -7,11 +8,29 @@ import { usePreferences } from "../i18n/context";
 import { badgeStatus, money } from "../clientarea/invoices/format";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 
+const FILTERS = [null, "UNPAID", "OVERDUE", "PAID", "REFUNDED"] as const;
+
+function invoiceFilterFrom(value: string | null): (typeof FILTERS)[number] {
+  const normalized = value?.toUpperCase();
+  return FILTERS.find((item) => item === normalized) ?? null;
+}
 
 export default function AdminInvoices() {
   const { ensureReauth } = useReauth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = invoiceFilterFrom(searchParams.get("status"));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
+  const state = useApi(
+    () => api.adminInvoices(filter === "OVERDUE" ? "UNPAID" : filter ?? undefined).then((r) => r.invoices),
+    [filter],
+  );
+
+  const chooseFilter = (next: (typeof FILTERS)[number]) => {
+    const params = new URLSearchParams(searchParams);
+    if (next) params.set("status", next.toLowerCase());
+    else params.delete("status");
+  };
 
 
   const cancel = async (row: AdminInvoice) => {
@@ -80,6 +99,8 @@ export default function AdminInvoices() {
           render: <EmptyState icon={<Receipt size={26} />} title={t("ad.noInvoices")} description="" />,
         }}
       >
+        {() => rows.length === 0 ? (
+        ) : (
         )}
       </AsyncSection>
     </div>

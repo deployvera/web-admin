@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminService } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
@@ -16,12 +17,32 @@ const BADGE: Record<string, string> = {
   TERMINATED: "closed",
 };
 
+// Kalıcı kapatılan hizmetler operasyon listesini ve özet sayısını şişirmez.
+// CANCELLED dönem sonuna kadar geri alınabildiği için hâlâ yönetilebilir.
+const FILTERS = [null, "ACTIVE", "PENDING", "SUSPENDED", "CANCELLED"] as const;
+
+function serviceFilterFrom(value: string | null): (typeof FILTERS)[number] {
+  const normalized = value?.toUpperCase();
+  return FILTERS.find((item) => item === normalized) ?? null;
+}
 
 export default function AdminServices() {
   const { t, pick, lang } = usePreferences();
   const { ensureReauth } = useReauth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = serviceFilterFrom(searchParams.get("status"));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
+  const state = useApi(
+    () => api.adminServices(filter ?? undefined).then((r) => r.services.filter((service) => service.status !== "TERMINATED")),
+    [filter],
+  );
+
+  const chooseFilter = (next: (typeof FILTERS)[number]) => {
+    const params = new URLSearchParams(searchParams);
+    if (next) params.set("status", next.toLowerCase());
+    else params.delete("status");
+  };
 
   const setStatus = async (row: AdminService, status: AdminService["status"]) => {
     setBusy(row.id);
