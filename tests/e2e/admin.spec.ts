@@ -28,6 +28,8 @@ test.describe("gerçek yönetici MFA ve kilit oturumu", () => {
     await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible({
       timeout: 15_000,
     });
+    await expect(page.getByRole("heading", { name: "Satış performansı" })).toBeVisible();
+    await expect(page.getByText(/^st\./)).toHaveCount(0);
 
     await page.reload();
     await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible({

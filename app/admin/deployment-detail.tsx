@@ -9,6 +9,7 @@ import { Card, AsyncSection, RefreshButton } from "../clientarea/ui";
 import { DeployStatus } from "../clientarea/deployments/status";
 import { safeExternalUrl } from "../lib/safe-external-url";
 import { AdminDeploymentBuilds } from "./deployment-builds";
+import { AdminRuntimeLogs } from "./runtime-logs";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 
 const copy = {

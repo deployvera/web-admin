@@ -1,0 +1,129 @@
+import { BarChart3, CalendarDays, Receipt, Sigma } from "lucide-react";
+import { Card } from "../clientarea/ui";
+import { formatPrice } from "../data/plans";
+import { usePreferences } from "../i18n/context";
+
+const copy = {
+};
+
+const number = (value: string | number | null | undefined) => Number(value ?? 0) || 0;
+
+function monthKey(date: Date) {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+function monthStart(value: string) {
+  const date = new Date(value);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+}
+
+function monthRange(count: number) {
+  const now = new Date();
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  return Array.from({ length: count }, (_, index) =>
+    new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - (count - index - 1), 1)));
+}
+
+function compact(value: number, lang: string, currency: string) {
+  return new Intl.NumberFormat(lang, {
+    style: "currency",
+    currency,
+    notation: value >= 10_000 ? "compact" : "standard",
+    maximumFractionDigits: 0,
+  }).format(value);
+}
+
+  const { pick, lang } = usePreferences();
+  const currencies = useMemo(() => [...new Set(rows.map((row) => row.currency))].sort(), [rows]);
+  const [currency, setCurrency] = useState(currencies[0] ?? "TRY");
+  const [period, setPeriod] = useState<6 | 12>(12);
+
+  useEffect(() => {
+    if (currencies.length && !currencies.includes(currency)) setCurrency(currencies[0]);
+  }, [currencies, currency]);
+
+  const series = useMemo(() => {
+    const byMonth = new Map(
+      rows
+        .filter((row) => row.currency === currency)
+        .map((row) => [monthKey(monthStart(row.month)), row]),
+    );
+    return monthRange(period).map((date) => {
+      const row = byMonth.get(monthKey(date));
+      return {
+        date,
+        orders: number(row?.invoice_count),
+      };
+    });
+
+  const total = series.reduce((sum, point) => sum + point.revenue, 0);
+  const orders = series.reduce((sum, point) => sum + point.orders, 0);
+  const averageOrder = orders ? total / orders : 0;
+  const monthlyAverage = total / period;
+  const best = series.reduce((winner, point) => point.revenue > winner.revenue ? point : winner, series[0]);
+
+  const width = 920;
+  const height = 330;
+  const plot = { left: 76, right: 22, top: 24, bottom: 54 };
+  const innerWidth = width - plot.left - plot.right;
+  const innerHeight = height - plot.top - plot.bottom;
+  const peak = Math.max(...series.map((point) => point.revenue), 1);
+  const chartMax = peak <= 10 ? 10 : peak * 1.12;
+  const x = (index: number) => plot.left + (index / Math.max(series.length - 1, 1)) * innerWidth;
+  const y = (value: number) => plot.top + innerHeight - (value / chartMax) * innerHeight;
+  const points = series.map((point, index) => `${x(index)},${y(point.revenue)}`).join(" ");
+  const linePath = series.map((point, index) => `${index ? "L" : "M"}${x(index)} ${y(point.revenue)}`).join(" ");
+  const areaPath = `${linePath} L${x(series.length - 1)} ${plot.top + innerHeight} L${x(0)} ${plot.top + innerHeight} Z`;
+  const averageY = y(monthlyAverage);
+  const yTicks = [0, .25, .5, .75, 1].map((ratio) => chartMax * ratio);
+  const hasRevenue = total > 0;
+
+  return (
+      <div className="flex flex-col gap-4 border-b border-panel-border p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-fg">{pick(copy.title)}</h2>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {currencies.map((item) => (
+          ))}
+          {([6, 12] as const).map((item) => (
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-px bg-panel-border lg:grid-cols-4">
+        {[
+        ].map(({ icon: Icon, label, value, tone }) => (
+          <div key={label} className="bg-panel-card/90 p-4 sm:p-5">
+            <Icon size={15} className={tone} />
+            <p className="mt-3 text-[11px] text-panel-muted">{label}</p>
+            <p className="mt-1 truncate text-lg font-semibold text-fg" title={value}>{value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="p-4 sm:p-6">
+        {!hasRevenue ? <div className="flex min-h-64 items-center justify-center rounded-xl border border-dashed border-panel-border text-sm text-panel-muted">{pick(copy.noData)}</div> : (
+          <div className="overflow-x-auto">
+            <svg viewBox={`0 0 ${width} ${height}`} className="min-w-[720px]" role="img" aria-label={pick(copy.chartLabel)}>
+              {yTicks.map((tick) => (
+                <g key={tick}>
+                  <text x={plot.left - 12} y={y(tick) + 4} textAnchor="end" className="fill-panel-muted text-[10px]">{compact(tick, lang, currency)}</text>
+                </g>
+              ))}
+              {series.map((point, index) => (
+                <g key={monthKey(point.date)}>
+                    <title>{point.date.toLocaleDateString(lang, { month: "long", year: "numeric", timeZone: "UTC" })}: {formatPrice(point.revenue, lang, currency)} · {point.orders} {pick(copy.orders).toLocaleLowerCase()}</title>
+                  </circle>
+                  <text x={x(index)} y={height - 22} textAnchor="middle" className="fill-panel-muted text-[10px]">{point.date.toLocaleDateString(lang, { month: "short", timeZone: "UTC" })}</text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}

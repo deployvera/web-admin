@@ -37,6 +37,7 @@ export function useReauth(): ReauthContextValue {
   // Bekleyen çağıranın promise'ini burada tutuyoruz; modal kapanınca
   // resolve/reject edilir.
   const pending = useRef<{
+    promise: Promise<void>;
     resolve: () => void;
     reject: (reason: Error) => void;
     intent?: ReauthIntent;
@@ -50,9 +51,45 @@ export function useReauth(): ReauthContextValue {
     setError(null);
   }, []);
 
+  const startReauth = useCallback((intent?: ReauthIntent) => {
+    let resolvePromise!: () => void;
+    let rejectPromise!: (reason: Error) => void;
+    const promise = new Promise<void>((resolve, reject) => {
+      resolvePromise = resolve;
+      rejectPromise = reject;
+    });
+    pending.current = {
+      promise,
+      resolve: resolvePromise,
+      reject: rejectPromise,
+      intent,
+    };
+    setError(null);
+    setOpen(true);
+    return promise;
+  }, []);
+
   const ensureReauth = useCallback((intent?: ReauthIntent) => {
     if (hasValidAdminReauth(intent)) return Promise.resolve();
 
+    const current = pending.current;
+    if (current) {
+      const sameIntent = current.intent?.method === intent?.method
+        && current.intent?.path === intent?.path;
+      // Otomatik log/derleme yenilemeleri aynı anda çalışabilir. Aynı
+      // doğrulama gereksinimi için tek modal ve tek promise paylaşılır.
+      if (sameIntent) return current.promise;
+
+      // Farklı bir hassas işlem mevcut doğrulamanın üzerine yazılmaz;
+      // ilk doğrulama tamamlandıktan sonra kendi kapsamı kontrol edilir.
+      return current.promise.then(() => {
+        if (hasValidAdminReauth(intent)) return;
+        return startReauth(intent);
+      });
+    }
+
+    return startReauth(intent);
+  }, [startReauth]);
 
     setBusy(true);
     setError(null);
