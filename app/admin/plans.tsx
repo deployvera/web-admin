@@ -262,6 +262,8 @@ export default function AdminPlans() {
       <AsyncSection state={state}>
         {(rows: AdminPlan[]) => (
           <Card className="overflow-hidden">
+            <div className="overflow-hidden">
+              <table className="w-full table-fixed [&_td]:break-words [&_th]:break-words">
                 <caption className="sr-only">{t("ad.plans")}</caption>
                 <thead>
                   <tr className="border-b border-panel-border">

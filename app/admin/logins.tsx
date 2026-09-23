@@ -40,6 +40,8 @@ export default function AdminLogins() {
       >
         {(rows: AdminLoginEvent[]) => (
           <Card className="overflow-hidden">
+            <div className="overflow-hidden">
+              <table className="w-full table-fixed [&_td]:break-words [&_th]:break-words">
                 <caption className="sr-only">{t("ad.logins")}</caption>
                 <thead>
                   <tr className="border-b border-panel-border">
@@ -60,6 +62,7 @@ export default function AdminLogins() {
                       <td className="px-4 py-3.5 text-xs text-panel-muted">
                         <DateText value={row.created_at} withTime />
                       </td>
+                      <td className="break-all px-4 py-3.5 text-sm text-fg">{row.email}</td>
                       <td className="px-4 py-3.5 font-mono text-xs text-panel-muted">{row.ip ?? "—"}</td>
                       <td className="max-w-[260px] truncate px-4 py-3.5 text-xs text-panel-muted" title={row.user_agent ?? ""}>
                         {row.user_agent ?? "—"}
