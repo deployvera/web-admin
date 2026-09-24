@@ -9,6 +9,53 @@ import { isReauthCancelled, useReauth } from "./use-reauth";
 const STATUS_TONES: Record<string, string> = {
 };
 
+const pilotCopy = {
+};
+
+function PilotDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () => void; onDone: () => void }) {
+  const { pick, t } = usePreferences();
+  const { ensureReauth } = useReauth();
+  const [projectName, setProjectName] = useState("");
+  const [repoUrl, setRepoUrl] = useState("");
+  const [stack, setStack] = useState("");
+  const [targetLaunchDate, setTargetLaunchDate] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiMessage | null>(null);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await ensureReauth(adminActionIntent.designPartnerPilot(user.id));
+      await api.adminGrantDesignPartnerPilot(user.id, {
+        projectName: projectName.trim(), repoUrl: repoUrl.trim(),
+        stack: stack.trim() || undefined,
+        targetLaunchDate: targetLaunchDate || undefined,
+      });
+      onDone();
+    } catch (caught) {
+      if (isReauthCancelled(caught)) return;
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <form onSubmit={(event) => void submit(event)} className="w-full max-w-lg rounded-2xl border border-panel-border bg-panel-card p-6 shadow-2xl">
+        <div className="flex items-start justify-between gap-4">
+          <div><h2 className="font-semibold text-fg">{pick(pilotCopy.title)}</h2><p className="mt-1 text-xs text-panel-muted">{user.email} · @{user.github_login}</p></div>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-panel-muted hover:bg-panel-hover"><X size={16} /></button>
+        </div>
+        <p className="mt-4 text-xs leading-relaxed text-panel-muted">{pick(pilotCopy.lead)}</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        </div>
+      </form>
+    </div>
+  );
+}
 
 /**
  * Şifre sıfırlama kutusu.
@@ -115,6 +162,8 @@ export default function AdminUsers() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
   const [resetting, setResetting] = useState<AdminUser | null>(null);
+  const [piloting, setPiloting] = useState<AdminUser | null>(null);
+  const [scope, setScope] = useState<"VERIFIED" | "PENDING">("VERIFIED");
 
   // Yazmayı bitirdikten kısa süre sonra aramayı gönderir. Böylece Enter'a
   // gerek kalmaz, fakat her tuş vuruşunda API'ye istek de yağdırılmaz.
@@ -123,6 +172,7 @@ export default function AdminUsers() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  const state = useApi(() => api.adminUsers(query || undefined, scope).then((r) => r.users), [query, scope]);
 
   const toggleStatus = async (user: AdminUser) => {
     const next = user.status === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
