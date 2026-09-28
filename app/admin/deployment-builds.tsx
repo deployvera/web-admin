@@ -21,6 +21,25 @@ const tone: Record<string, string> = {
   cancelled: "text-panel-muted",
 };
 
+const labels: Record<string, { tr: string; en: string; zh: string; de?: string; fr?: string }> = {
+  finished: { tr: "Başarılı", en: "Succeeded",
+ de: "Erfolgreich",
+ fr: "Réussi", zh: "成功" },
+  failed: { tr: "Başarısız", en: "Failed",
+ de: "fehlgeschlagen",
+ fr: "Échec", zh: "失败" },
+  in_progress: { tr: "Sürüyor", en: "Running",
+ de: "Wird ausgeführt",
+ fr: "En cours", zh: "进行中" },
+  running: { tr: "Sürüyor", en: "Running",
+ de: "Wird ausgeführt",
+ fr: "En cours", zh: "进行中" },
+  queued: { tr: "Kuyrukta", en: "Queued",
+ de: "In Warteschlange",
+ fr: "En attente", zh: "排队中" },
+  cancelled: { tr: "İptal", en: "Cancelled",
+ de: "Annulliert",
+ fr: "Annulé", zh: "已取消" },
 };
 
 const activeBuild = (status: string) => ["in_progress", "running", "queued"].includes(status);
@@ -96,7 +115,19 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
       {open && (
             <span>{build.trigger}</span>
             {build.startedAt && <DateText value={build.startedAt} withTime />}
+            {build.forceRebuild && <span>{pick({ tr: "Önbelleksiz derleme", en: "Forced rebuild",
+ de: "Erzwungener Wiederaufbau",
+ fr: "Reconstruction forcée", zh: "强制重新构建" })}</span>}
           </div>
+            {loading ? pick({ tr: "Derleme logu yükleniyor…", en: "Loading build log…",
+ de: "Build-Protokoll wird geladen…",
+ fr: "Chargement du journal de build…", zh: "正在加载构建日志…" })
+              : failed ? pick({ tr: "Derleme logu alınamadı.", en: "Build log could not be loaded.",
+ de: "Build-Log konnte nicht geladen werden.",
+ fr: "Le journal de construction n'a pas pu être chargé.", zh: "无法加载构建日志。" })
+                : log?.trim() || pick({ tr: "Bu denemede log yok.", en: "No log for this attempt.",
+ de: "Kein Logbuch für diesen Versuch.",
+ fr: "Pas de journal pour cette tentative.", zh: "此构建没有日志。" })}
           </LogOutput>
         </div>
       )}
@@ -113,9 +144,25 @@ export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-2">
           <div>
+            <p className="text-xs font-semibold text-fg">{pick({ tr: "Derleme denemeleri", en: "Build attempts",
+ de: "Build-Versuche",
+ fr: "Tentatives de build", zh: "构建尝试" })}</p>
+            <p className="mt-0.5 text-[11px] text-panel-muted">{pick({ tr: "Commit, tetikleyici, süre ve güvenli derleme logu", en: "Commit, trigger, duration, and safe build log",
+ de: "Commit, Trigger, Dauer und sicheres Bauprotokoll",
+ fr: "Commettre, déclencher, la durée et le journal de construction en toute sécurité", zh: "提交、触发器、耗时和安全构建日志" })}</p>
           </div>
         </div>
+ de: "Aktualisieren",
+ fr: "Rafraîchir", zh: "刷新" })}</button>
       </div>
+      {state.loading && !state.data ? <p className="px-4 pb-4 text-xs text-panel-muted">{pick({ tr: "Yükleniyor…", en: "Loading…",
+ de: "Laden...",
+ fr: "Chargement...", zh: "加载中…" })}</p>
+ de: "Build History konnte nicht geladen werden.",
+ fr: "L'historique de construction n'a pas pu être chargé.", zh: "无法加载构建历史。" })}</p>
+            : <p className="px-4 pb-4 text-xs text-panel-muted">{pick({ tr: "Henüz derleme denemesi yok.", en: "No build attempts yet.",
+ de: "Noch keine Build-Versuche.",
+ fr: "Aucune tentative de build pour le moment.", zh: "暂无构建尝试。" })}</p>}
     </div>
   );
 }

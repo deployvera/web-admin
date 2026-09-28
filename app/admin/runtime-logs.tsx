@@ -5,6 +5,24 @@ import { LogOutput } from "../clientarea/deployments/log-output";
 import { usePreferences } from "../i18n/context";
 
 const copy = {
+  title: { tr: "Canlı uygulama logu", en: "Live application log",
+ de: "Live-Anwendungsprotokoll",
+ fr: "Journal des applications en direct", zh: "实时应用日志" },
+  lead: { tr: "Çalışan konteynerin son 500 satırı 8 saniyede bir yenilenir.", en: "The latest 500 lines from the running container refresh every 8 seconds.",
+ de: "Die neuesten 500 Linien aus dem laufenden Container erfrischen sich alle 8 Sekunden.",
+ fr: "Les 500 dernières lignes du conteneur courant se rafraîchissent toutes les 8 secondes.", zh: "运行中容器的最新 500 行日志每 8 秒刷新一次。" },
+  live: { tr: "Canlı takip", en: "Live follow",
+ de: "Live verfolgen",
+ fr: "Suivre en direct", zh: "实时跟踪" },
+  empty: { tr: "Henüz çalışma logu yok. Uygulama derleniyorsa önce aşağıdaki derleme kaydını açın.", en: "No runtime log yet. If the app is building, open the build log below first.",
+ de: "Noch kein Laufzeitprotokoll. Wenn die App baut, öffnen Sie zuerst das Build-Log unten.",
+ fr: "Pas encore de journal d'exécution. Si l'application est en construction, ouvrez d'abord le journal de construction ci-dessous.", zh: "暂无运行日志。如果应用仍在构建，请先打开下方构建日志。" },
+  error: { tr: "Çalışma logu alınamadı. Dağıtımın oluşturulduğunu ve Coolify bağlantısını kontrol edin.", en: "Runtime logs could not be loaded. Check that the deployment exists and Coolify is connected.",
+ de: "Laufzeitprotokolle konnten nicht geladen werden. Überprüfen Sie, ob die Bereitstellung existiert und Coolify angeschlossen ist.",
+ fr: "Les journaux d'exécution ne peuvent pas être chargés. Vérifiez que le déploiement existe et Coolify est connecté.", zh: "无法加载运行日志，请检查部署是否存在以及 Coolify 连接。" },
+  updated: { tr: "Son güncelleme", en: "Last update",
+ de: "Letzte Aktualisierung",
+ fr: "Dernière mise à jour", zh: "最后更新" },
 };
 
 function unwrapLogs(value: { logs?: string } | string) {
@@ -36,11 +54,17 @@ export function AdminRuntimeLogs({ deploymentId }: { deploymentId: string }) {
             type="button"
             onClick={() => void state.reload()}
             disabled={state.loading}
+            aria-label={pick({ tr: "Logu yenile", en: "Refresh log",
+ de: "Protokoll aktualisieren",
+ fr: "Rafraîchir le journal", zh: "刷新日志" })}
           >
             <RefreshCw size={13} className={state.loading ? "animate-spin" : ""} />
           </button>
         </div>
       </div>
+        {state.error ? pick(copy.error) : state.data?.trim() || (state.loading ? pick({ tr: "Log yükleniyor…", en: "Loading logs…",
+ de: "Protokolle werden geladen...",
+ fr: "Chargement des journaux...", zh: "正在加载日志…" }) : pick(copy.empty))}
       </LogOutput>
     </section>
   );

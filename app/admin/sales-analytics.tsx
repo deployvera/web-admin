@@ -4,6 +4,33 @@ import { formatPrice } from "../data/plans";
 import { usePreferences } from "../i18n/context";
 
 const copy = {
+  title: { tr: "Satış performansı", en: "Sales performance",
+ de: "Verkaufsleistung",
+ fr: "Résultats des ventes", zh: "销售表现" },
+  lead: { tr: "X ekseni ayı, Y ekseni tahsil edilen gerçek fatura toplamını gösterir.", en: "The X axis shows the month and the Y axis shows actual paid invoice revenue.",
+ de: "Die X-Achse zeigt den Monat und die Y-Achse die tatsächlichen bezahlten Rechnungseinnahmen.",
+ fr: "L'axe des X indique le mois et l'axe des Y indique les recettes réelles des factures payées.", zh: "X 轴显示月份，Y 轴显示实际已付款发票收入。" },
+  total: { tr: "Dönem cirosu", en: "Period revenue",
+ de: "Einnahmen des Berichtszeitraumes",
+ fr: "Recettes de l'exercice", zh: "周期收入" },
+  average: { tr: "Ortalama sipariş", en: "Average order",
+ de: "Durchschnittlicher Bestellwert",
+ fr: "Montant moyen des commandes", zh: "平均订单" },
+  orders: { tr: "Ödenen fatura", en: "Paid invoices",
+ de: "Bezahlte Rechnungen",
+ fr: "Factures payées", zh: "已付款发票" },
+  best: { tr: "En güçlü ay", en: "Best month",
+ de: "Der beste Monat",
+ fr: "Meilleur mois", zh: "最佳月份" },
+  monthlyAverage: { tr: "Aylık ortalama", en: "Monthly average",
+ de: "Monatlicher Durchschnitt",
+ fr: "Moyenne mensuelle", zh: "月均值" },
+  noData: { tr: "Bu para biriminde henüz tahsil edilmiş fatura yok.", en: "There are no paid invoices in this currency yet.",
+ de: "Es gibt noch keine bezahlten Rechnungen in dieser Währung.",
+ fr: "Il n'y a pas encore de factures payées dans cette monnaie.", zh: "此币种暂无已付款发票。" },
+  chartLabel: { tr: "Aylara göre tahsil edilen ciro çizgi grafiği", en: "Line chart of paid revenue by month",
+ de: "Liniendiagramm der bezahlten Einnahmen pro Monat",
+ fr: "Tableau linéaire des recettes payées par mois", zh: "按月统计的已付款收入折线图" },
 };
 
 const number = (value: string | number | null | undefined) => Number(value ?? 0) || 0;
@@ -89,6 +116,8 @@ function compact(value: number, lang: string, currency: string) {
           {currencies.map((item) => (
           ))}
           {([6, 12] as const).map((item) => (
+ de: "Mon.",
+ fr: "mois", zh: "个月" })}</button>
           ))}
         </div>
       </div>
