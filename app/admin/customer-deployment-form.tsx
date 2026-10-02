@@ -10,6 +10,7 @@ type Props = {
   userId: string;
   services: AdminService[];
   deployment?: AdminDeployment;
+  onDone: (deployment: ApiDeployment) => void;
   onCancel: () => void;
 };
 
@@ -36,9 +37,11 @@ export function CustomerDeploymentForm({ userId, services, deployment, onDone, o
     setBusy(true);
     setError(null);
     try {
+      let saved: ApiDeployment;
       if (deployment) {
       } else {
         await ensureReauth(adminActionIntent.customerDeploymentCreate(userId));
+        const response = await api.adminCreateCustomerDeployment(userId, serviceId, {
           name: name.trim() || undefined,
           repoUrl: repoUrl.trim(),
           branch: branch.trim() || undefined,
@@ -46,7 +49,9 @@ export function CustomerDeploymentForm({ userId, services, deployment, onDone, o
           buildPack,
           source: "public",
         });
+        saved = response.deployment;
       }
+      onDone(saved);
     } catch (caught) {
       if (!isReauthCancelled(caught)) setError(apiMessage(caught));
     } finally {
