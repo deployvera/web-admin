@@ -16,6 +16,7 @@ const num = (value: string | null | undefined) => Number(value ?? 0) || 0;
 }
 
 export default function AdminOverview() {
+  const { t, lang, pick } = usePreferences();
 
   };
 
