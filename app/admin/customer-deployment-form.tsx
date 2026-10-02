@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { api, adminActionIntent, type AdminDeployment, type AdminService, type AdminSourceMigration, type ApiDeployment } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { Card } from "../clientarea/ui";
@@ -26,7 +27,10 @@ export function CustomerDeploymentForm({ userId, services, deployment, onDone, o
   const [port, setPort] = useState("3000");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiMessage | null>(null);
+  const [migration, setMigration] = useState<AdminSourceMigration | null>(null);
   const editing = Boolean(deployment);
+  const giteaTarget = /^https?:\/\/[^/]+:81\/.+\.git\/?$/i.test(repoUrl.trim());
+  const requiresMigration = editing && deployment?.source_provider !== "PUBLIC" && giteaTarget;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -39,6 +43,20 @@ export function CustomerDeploymentForm({ userId, services, deployment, onDone, o
     try {
       let saved: ApiDeployment;
       if (deployment) {
+        if (requiresMigration) {
+          await ensureReauth(adminActionIntent.deploymentSourceMigrationStart(deployment.id));
+          const response = await api.adminStartDeploymentSourceMigration(deployment.id, {
+            repoUrl: repoUrl.trim(), branch: branch.trim() || "main",
+          });
+          setMigration(response.migration);
+          return;
+        } else {
+          await ensureReauth(adminActionIntent.deploymentSourceUpdate(deployment.id));
+          const response = await api.adminUpdateDeploymentSource(deployment.id, {
+            name: name.trim(), repoUrl: repoUrl.trim(), branch: branch.trim() || "main",
+          });
+          saved = response.deployment;
+        }
       } else {
         await ensureReauth(adminActionIntent.customerDeploymentCreate(userId));
         const response = await api.adminCreateCustomerDeployment(userId, serviceId, {
@@ -52,6 +70,34 @@ export function CustomerDeploymentForm({ userId, services, deployment, onDone, o
         saved = response.deployment;
       }
       onDone(saved);
+    } catch (caught) {
+      if (!isReauthCancelled(caught)) setError(apiMessage(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const refreshMigration = async () => {
+    if (!deployment) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await api.adminDeploymentSourceMigration(deployment.id);
+      setMigration(response.migration);
+    } catch (caught) {
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cutOver = async () => {
+    if (!deployment) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await ensureReauth(adminActionIntent.deploymentSourceMigrationCutover(deployment.id));
+      const response = await api.adminCompleteDeploymentSourceMigration(deployment.id);
+      onDone(response.deployment);
     } catch (caught) {
       if (!isReauthCancelled(caught)) setError(apiMessage(caught));
     } finally {
