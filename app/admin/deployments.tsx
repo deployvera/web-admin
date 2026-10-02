@@ -6,6 +6,7 @@ import { DateText, TimeAgo } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { Card, PageHeader, AsyncSection, EmptyState, RefreshButton } from "../clientarea/ui";
 import { DeployStatus, isTransitional } from "../clientarea/deployments/status";
+import { safeExternalUrl } from "../lib/safe-external-url";
 
 
 
@@ -38,6 +39,7 @@ export default function AdminDeployments() {
     if (next === "all") params.delete("status");
     else params.set("status", next);
   };
+
 
 
 }
