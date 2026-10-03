@@ -1,3 +1,4 @@
+import { AdminDatabaseLogs } from "./database-logs";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Database, Search } from "lucide-react";
