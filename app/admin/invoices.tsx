@@ -16,6 +16,7 @@ function invoiceFilterFrom(value: string | null): (typeof FILTERS)[number] {
 }
 
 export default function AdminInvoices() {
+  const { t, lang, pick } = usePreferences();
   const { ensureReauth } = useReauth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = invoiceFilterFrom(searchParams.get("status"));
@@ -65,6 +66,18 @@ export default function AdminInvoices() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const markUnpaid = async (row: AdminInvoice) => {
+    if (!reason || reason.length < 3) return;
+    setBusy(row.id); setError(null);
+    try {
+      await ensureReauth(adminActionIntent.invoiceMarkUnpaid(row.id));
+      await api.adminMarkInvoiceUnpaid(row.id, reason);
+      await state.reload();
+    } catch (caught) {
+      if (!isReauthCancelled(caught)) setError(apiMessage(caught));
+    } finally { setBusy(null); }
   };
 
   const refund = async (row: AdminInvoice) => {
