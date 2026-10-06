@@ -129,6 +129,7 @@ export default function AdminDeploymentDetail() {
       const repo = safeExternalUrl(deployment.repo_url);
       const site = siteUrl(deployment);
       return <div className="space-y-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl tracking-[-0.035em] text-fg sm:text-3xl">{deployment.name}</h1><DeployStatus status={deployment.status} lastError={deployment.last_error} /></div><p className="mt-2 text-sm text-panel-muted">{pick(copy.lead)}</p></div><RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} /></div>
 
         </div>
 
