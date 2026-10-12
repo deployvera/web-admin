@@ -23,6 +23,7 @@ export default function AdminDeployments() {
   const [search, setSearch] = useState("");
   const state = useApi(() => api.adminDeployments().then((result) => result.deployments), []);
   const busy = (state.data ?? []).some((deployment) => isTransitional(deployment.status));
+  usePolling(() => void state.refresh(), busy ? 8000 : 30000);
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();

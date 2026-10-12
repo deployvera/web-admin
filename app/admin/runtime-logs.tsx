@@ -35,6 +35,7 @@ export function AdminRuntimeLogs({ deploymentId }: { deploymentId: string }) {
 
   // Açık terminal gerçek zamanlı operasyon görünümü olarak kullanılır.
   // Arka plan sekmesinde usePolling otomatik olarak istek göndermeyi keser.
+  usePolling(() => void state.refresh(), 8_000);
 
   return (
         <div className="flex min-w-0 items-start gap-2.5">
