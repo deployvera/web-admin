@@ -6,6 +6,7 @@ import { useApi } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import { Card, StatusBadge, AsyncSection } from "../clientarea/ui";
+import { AttachmentList } from "../clientarea/support/ticket-attachments";
 
 const badgeStatus = (status: ApiTicket["status"]) =>
   status === "CLOSED"
@@ -23,6 +24,8 @@ export default function AdminTicketDetail() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiMessage | null>(null);
+  const download = (attachment: ApiTicketAttachment) =>
+    api.downloadAdminTicketAttachment(id, attachment.id);
   const reply = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft.trim()) return;
@@ -105,6 +108,10 @@ export default function AdminTicketDetail() {
                       >
                         {message.body}
                       </div>
+                      <AttachmentList
+                        attachments={message.attachments}
+                        onDownload={download}
+                      />
                     </div>
                   </div>
                 );
