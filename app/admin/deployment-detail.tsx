@@ -7,6 +7,7 @@ import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { Card, AsyncSection, RefreshButton } from "../clientarea/ui";
 import { DeployStatus } from "../clientarea/deployments/status";
+import { BuildSettings } from "../clientarea/deployments/build-settings";
 import { safeExternalUrl } from "../lib/safe-external-url";
 import { AdminDeploymentBuilds } from "./deployment-builds";
 import { AdminRuntimeLogs } from "./runtime-logs";
@@ -133,6 +134,21 @@ export default function AdminDeploymentDetail() {
 
         </div>
 
+
+        <BuildSettings
+          deployment={deployment}
+          disabled={busy !== null}
+          onUpdated={async () => {}}
+          admin={{ authorize: async () => {
+            try {
+              await ensureReauth(adminActionIntent.deploymentBuildSettings(id));
+              return true;
+            } catch (caught) {
+              if (isReauthCancelled(caught)) return false;
+              throw caught;
+            }
+          } }}
+        />
 
         <div className="grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
         </div>
