@@ -128,7 +128,6 @@ export function useReauth(): ReauthContextValue {
               </button>
             </div>
 
-              <div>
                 <label className="block text-xs font-medium text-panel-muted">
                   {t("pc.current")}
                 </label>
@@ -139,7 +138,6 @@ export function useReauth(): ReauthContextValue {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />
-              </div>
 
                 />
 
