@@ -62,7 +62,6 @@ export default function AdminLayout() {
         const session = await api.adminSession();
         if (cancelled) return;
 
-        else setAccess(session.unlocked ? "granted" : "locked");
       } catch (error) {
         // Sunucu yetkisize 404 döndürüyor; ağ hatasında da açmıyoruz.
         void (error instanceof HostingApiError);
