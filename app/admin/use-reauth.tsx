@@ -29,6 +29,8 @@ export function useReauth(): ReauthContextValue {
   return value;
 }
 
+export function ReauthProvider({ children, mfaRequired }: { children: React.ReactNode; mfaRequired: boolean }) {
+  const { t, pick } = usePreferences();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -117,6 +119,7 @@ export function useReauth(): ReauthContextValue {
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-fg">{t("ad.reauthTitle")}</h2>
+                <p className="mt-1 text-xs leading-relaxed text-panel-muted">{mfaRequired ? t("ad.reauthHint") : pick({ tr: "Bu bölüm hassas bilgiler veya işlemler içeriyor. Devam etmek için parolanızı tekrar girin.", en: "This area contains sensitive information or actions. Re-enter your password to continue.", de: "Dieser Bereich enthält sensible Informationen oder Aktionen. Geben Sie zum Fortfahren Ihr Passwort erneut ein.", fr: "Cette zone contient des informations ou actions sensibles. Saisissez à nouveau votre mot de passe pour continuer.", zh: "此区域包含敏感信息或操作。请重新输入密码以继续。" })}</p>
               </div>
               <button
                 type="button"

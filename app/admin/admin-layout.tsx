@@ -34,9 +34,13 @@ function NotFound() {
 }
 
 export default function AdminLayout() {
+  const { t, pick } = usePreferences();
   const location = useLocation();
   const [access, setAccess] = useState<Access>("checking");
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [internalMode, setInternalMode] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiMessage | null>(null);
 
@@ -62,6 +66,11 @@ export default function AdminLayout() {
         const session = await api.adminSession();
         if (cancelled) return;
 
+        setInternalMode(session.internalMode);
+        setMfaRequired(session.mfaEnabled);
+        // MFA kurulumu yalnız standart modda zorunludur. Internal modunda
+        // sunucu MFA'yı devre dışı sayar ve yönetici parola ile açar.
+        if (session.mfaSetupRequired) setAccess("needsMfa");
         else setAccess(session.unlocked ? "granted" : "locked");
       } catch (error) {
         // Sunucu yetkisize 404 döndürüyor; ağ hatasında da açmıyoruz.
@@ -92,6 +101,7 @@ export default function AdminLayout() {
     try {
       // Aynı sekmede yenileme yapılsa da sunucunun verdiği süre boyunca açık kalır.
       setAccess("granted");
+      setPassword("");
     } catch (caught) {
       setError(apiMessage(caught));
     } finally {
@@ -130,12 +140,32 @@ export default function AdminLayout() {
             {t("ad.unlockTitle")}
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-panel-muted">
+            {internalMode
+              ? pick({ tr: "Parolanızla yönetim alanının kilidini açın. Kilit 30 dakika açık kalır.", en: "Unlock the admin area with your password. The lock stays open for 30 minutes.", de: "Entsperren Sie den Admin-Bereich mit Ihrem Passwort. Die Sperre bleibt 30 Minuten geöffnet.", fr: "Déverrouillez l’administration avec votre mot de passe. Le déverrouillage dure 30 minutes.", zh: "使用密码解锁管理区域。解锁状态保持 30 分钟。" })
+              : t("ad.unlockLead")}
           </p>
 
           <form
             method="post"
             className="mt-5 space-y-3"
           >
+            {internalMode ? (
+              <input
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder={t("pc.current")}
+                aria-label={t("pc.current")}
+              />
+              <input
+                autoComplete="one-time-code"
+                autoFocus
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\s/g, ""))}
+              />
+            )}
 
             {error && (
                 {t(error.key, error.vars)}
