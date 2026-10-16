@@ -5,6 +5,7 @@ import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import { isReauthCancelled, useReauth } from "./use-reauth";
+import { internalMode } from "../lib/internal-mode";
 
 const STATUS_TONES: Record<string, string> = {
 };
@@ -215,6 +216,8 @@ export default function AdminUsers() {
   }, [search]);
 
   const state = useApi(() => api.adminUsers(query || undefined, scope).then((r) => r.users), [query, scope]);
+  const pilotState = useApi(() => internalMode ? Promise.resolve({ pilot: { claimed: 0, remaining: 0 } }) : api.adminDesignPartnerPilots(), []);
+  const plansState = useApi(() => internalMode ? Promise.resolve([]) : api.adminPlans().then((r) => r.plans.filter((plan) => plan.active)), []);
 
   const toggleStatus = async (user: AdminUser) => {
     const next = user.status === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
@@ -251,6 +254,7 @@ export default function AdminUsers() {
           onDone={() => void state.reload()}
         />
       )}
+      {!internalMode && piloting && <PilotDialog user={piloting} onClose={() => setPiloting(null)} onDone={() => { setPiloting(null); void Promise.all([state.reload(), pilotState.reload()]); }} />}
     </div>
   );
 }
