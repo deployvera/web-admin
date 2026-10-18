@@ -189,6 +189,8 @@ export default function AdminLayout() {
     );
   }
 
+    return <Navigate to="/tiramisu" replace />;
+  }
 
 
   );
