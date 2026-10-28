@@ -8,7 +8,6 @@ import { internalMode } from "../lib/internal-mode";
 const num = (value: string | null | undefined) => Number(value ?? 0) || 0;
 
 
-};
 
 
 

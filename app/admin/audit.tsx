@@ -1,5 +1,7 @@
 import { Link } from "react-router";
+import { ChevronRight, GitCommitHorizontal, Search, UserRound, X } from "lucide-react";
 import { api, type ActivityEntry } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import { Card, PageHeader, AsyncSection, RefreshButton } from "../clientarea/ui";
@@ -251,6 +253,25 @@ function actionLabel(action: string) {
 
 export default function AdminAudit() {
   const { t, pick } = usePreferences();
+  const [selected, setSelected] = useState<ActivityEntry | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  usePolling(() => void state.refresh(), 30_000, page === 0 && !selected);
+  useEffect(() => { if (selected) dialog.current?.showModal(); else dialog.current?.close(); }, [selected]);
+  const groups = new Map<string, ActivityEntry[]>();
+  for (const entry of filtered) { const rows = groups.get(entry.actor_email) ?? []; rows.push(entry); groups.set(entry.actor_email, rows); }
+  return <div className="space-y-6">
+    <PageHeader title={pick(copy.title)} description={pick({tr:"Müşterilerin son hareketleri. Ayrıntılar için bir olayı açın.",en:"Recent customer activity. Open an event for details.",de:"Letzte Kundenaktivität. Ereignis für Details öffnen.",fr:"Activité récente des clients. Ouvrez un événement pour les détails.",zh:"客户近期活动。打开事件查看详情。"})} action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt}/>} />
+    <Card className="space-y-4 p-4">
+      <div className="relative"><Search size={16} className="absolute left-3 top-3 text-panel-muted"/><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={pick(copy.search)} aria-label={pick(copy.search)} className="w-full rounded-xl border border-panel-border bg-panel-bg py-2.5 pl-10 pr-4 text-sm text-fg"/></div>
+      </div>
+    </Card>
+    <AsyncSection state={state}>
+      {() => <>{groups.size === 0 && <Card className="p-10 text-center text-sm text-panel-muted">{pick(copy.noMatch)}</Card>}{[...groups].map(([email, entries]) => <Card key={email} className="overflow-hidden">
+        <ol className="audit-timeline">{entries.map(entry => <li key={`${entry.source}-${entry.id}`}><button type="button" onClick={() => setSelected(entry)} className="group flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-panel-hover">
+        </button></li>)}</ol>
     </AsyncSection>
+      {selected && <><div className="flex items-center gap-4"><h2 id="audit-detail-title" className="flex-1 text-lg font-semibold">{pick(actionLabel(selected.action))}</h2><button type="button" autoFocus onClick={() => setSelected(null)} aria-label={pick({tr:"Kapat",en:"Close",de:"Schließen",fr:"Fermer",zh:"关闭"})} className="rounded-lg border border-panel-border p-2"><X size={18}/></button></div><p className="mt-4 break-all text-sm">{selected.actor_email}</p><p className="mt-2 text-xs text-panel-muted"><DateText value={selected.created_at} withTime/> · {selected.success ? pick(copy.success) : pick(copy.failure)}</p>
+      <dl className="mt-5 grid gap-4 border-t border-panel-border pt-5 sm:grid-cols-2">{[[pick(copy.target), selected.source], ["IP", selected.ip || "—"], ...details(selected.detail)].map(([key,value]) => <div key={String(key)} className="min-w-0"><dt className="text-xs text-panel-muted">{String(key)}</dt><dd className="mt-1 break-all text-sm">{String(value)}</dd></div>)}</dl>{selected.user_agent && <p className="mt-5 break-all border-t border-panel-border pt-4 font-mono text-xs text-panel-muted">{selected.user_agent}</p>}</>}
+    </dialog>
   </div>;
 }

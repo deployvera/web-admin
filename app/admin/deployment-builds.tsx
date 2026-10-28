@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   XCircle,
 } from "lucide-react";
+import { HistoryPager } from "../clientarea/deployments/history-pager";
 import { api, type ApiBuild } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
@@ -137,7 +138,10 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
 
 export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }) {
   const { pick } = usePreferences();
+  const [page,setPage] = useState(0);
+  useEffect(()=>setPage(0),[deploymentId]);
   const hasActiveBuild = (state.data ?? []).some((build) => activeBuild(build.status));
+  usePolling(() => void state.refresh(), hasActiveBuild ? 8_000 : 30_000);
 
   return (
     <div className="border-t border-panel-border">
@@ -160,9 +164,11 @@ export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }
  fr: "Chargement...", zh: "加载中…" })}</p>
  de: "Build History konnte nicht geladen werden.",
  fr: "L'historique de construction n'a pas pu être chargé.", zh: "无法加载构建历史。" })}</p>
+          : state.data?.length ? state.data.slice(0, 10).map((build, index) => <AdminBuildRow key={build.id} deploymentId={deploymentId} build={build} defaultOpen={index === 0} />)
             : <p className="px-4 pb-4 text-xs text-panel-muted">{pick({ tr: "Henüz derleme denemesi yok.", en: "No build attempts yet.",
  de: "Noch keine Build-Versuche.",
  fr: "Aucune tentative de build pour le moment.", zh: "暂无构建尝试。" })}</p>}
+      <div className="px-4 pb-4"><HistoryPager page={page} count={state.data?.length ?? 0} onChange={setPage}/></div>
     </div>
   );
 }

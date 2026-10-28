@@ -3,6 +3,7 @@ import {
 } from "lucide-react";
 import { adminActionIntent, api, type AdminDeployment } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
+import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { Card, AsyncSection, RefreshButton } from "../clientarea/ui";
@@ -93,6 +94,7 @@ export default function AdminDeploymentDetail() {
   const { id = "" } = useParams();
   const { t, pick } = usePreferences();
   const { ensureReauth } = useReauth();
+  usePolling(() => void state.refresh(), 30_000, Boolean(state.data));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
   const [logsOpen, setLogsOpen] = useState(false);
