@@ -116,6 +116,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="panel-modal-surface w-full max-w-sm rounded-2xl border border-panel-border bg-panel-card p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-fg">{t("ad.reauthTitle")}</h2>

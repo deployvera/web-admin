@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/confirmation-dialog";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminService } from "../api/client";
@@ -59,6 +60,8 @@ export default function AdminServices() {
     }
   };
 
+  const terminate = async (row: AdminService) => {
+    if (!(await confirmAction(t("ad.terminateConfirm")))) return;
     void setStatus(row, "TERMINATED");
   };
 

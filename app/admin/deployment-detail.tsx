@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/confirmation-dialog";
 import { useState } from "react";
 import {
 } from "lucide-react";
@@ -103,6 +104,7 @@ export default function AdminDeploymentDetail() {
   const [sent, setSent] = useState(false);
 
   const runAction = async (action: "deploy" | "start" | "stop" | "restart") => {
+    if (!(await confirmAction(pick(copy.confirm)))) return;
     setBusy(action); setError(null);
     try {
       await ensureReauth(adminActionIntent.deploymentAction(id, action));

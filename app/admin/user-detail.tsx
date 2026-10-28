@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/confirmation-dialog";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
@@ -154,6 +155,7 @@ export default function AdminUserDetail() {
   const lastLogin = state.data?.logins.find((item) => item.success);
 
   const serviceAction = async (service: AdminService, status: "ACTIVE" | "SUSPENDED" | "TERMINATED") => {
+    if (status === "TERMINATED" && !(await confirmAction(t("ad.terminateConfirm")))) return;
     setBusy(service.id); setError(null);
     try {
       await ensureReauth(adminActionIntent.serviceStatus(service.id));
@@ -165,6 +167,7 @@ export default function AdminUserDetail() {
   };
 
   const deploymentAction = async (deployment: AdminDeployment, action: "deploy" | "start" | "stop" | "restart") => {
+    if (!(await confirmAction(replace(pick(copy.confirmAction), { name: deployment.name, action })))) return;
     setBusy(deployment.id); setError(null);
     try {
       await ensureReauth(adminActionIntent.deploymentAction(deployment.id, action));
