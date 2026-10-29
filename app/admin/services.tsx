@@ -43,6 +43,7 @@ export default function AdminServices() {
     const params = new URLSearchParams(searchParams);
     if (next) params.set("status", next.toLowerCase());
     else params.delete("status");
+    setSearchParams(params, { preventScrollReset: true });
   };
 
   const setStatus = async (row: AdminService, status: AdminService["status"]) => {

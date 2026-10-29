@@ -32,6 +32,7 @@ export default function AdminInvoices() {
     const params = new URLSearchParams(searchParams);
     if (next) params.set("status", next.toLowerCase());
     else params.delete("status");
+    setSearchParams(params, { preventScrollReset: true });
   };
 
 
