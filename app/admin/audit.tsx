@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronRight, GitCommitHorizontal, Search, UserRound, X } from "lucide-react";
 import { api, type ActivityEntry } from "../api/client";
@@ -253,16 +254,24 @@ function actionLabel(action: string) {
 
 export default function AdminAudit() {
   const { t, pick } = usePreferences();
+  const [query,setQuery]=useState({includeOwn:false,page:0,source:"ALL" as Source,result:"ALL" as Result,search:""});
+  const {includeOwn,page,source,result}=query;
+  const [search,setSearch]=useState("");
   const [selected, setSelected] = useState<ActivityEntry | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const state = useApi(() => api.adminAudit({...query,offset:page*100}), [query]);
   usePolling(() => void state.refresh(), 30_000, page === 0 && !selected);
   useEffect(() => { if (selected) dialog.current?.showModal(); else dialog.current?.close(); }, [selected]);
+  useEffect(()=>{const timer=window.setTimeout(()=>setQuery(current=>current.search===search.trim()?current:{...current,search:search.trim(),page:0}),250);return()=>window.clearTimeout(timer)},[search]);
+  const setPage=(update:(page:number)=>number)=>setQuery(current=>({...current,page:update(current.page)}));
+  const filtered=state.data?.entries??[];
   const groups = new Map<string, ActivityEntry[]>();
   for (const entry of filtered) { const rows = groups.get(entry.actor_email) ?? []; rows.push(entry); groups.set(entry.actor_email, rows); }
   return <div className="space-y-6">
     <PageHeader title={pick(copy.title)} description={pick({tr:"Müşterilerin son hareketleri. Ayrıntılar için bir olayı açın.",en:"Recent customer activity. Open an event for details.",de:"Letzte Kundenaktivität. Ereignis für Details öffnen.",fr:"Activité récente des clients. Ouvrez un événement pour les détails.",zh:"客户近期活动。打开事件查看详情。"})} action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt}/>} />
     <Card className="space-y-4 p-4">
       <div className="relative"><Search size={16} className="absolute left-3 top-3 text-panel-muted"/><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={pick(copy.search)} aria-label={pick(copy.search)} className="w-full rounded-xl border border-panel-border bg-panel-bg py-2.5 pl-10 pr-4 text-sm text-fg"/></div>
+        <label className="ml-auto flex items-center gap-2 text-sm text-panel-muted"><input type="checkbox" checked={includeOwn} onChange={e => {const checked=e.target.checked;setQuery(current=>({...current,includeOwn:checked,page:0}))}}/>{pick({tr:"Kendi işlemlerimi de göster",en:"Include my activity",de:"Eigene Aktivität anzeigen",fr:"Inclure mon activité",zh:"包含我的活动"})}</label>
       </div>
     </Card>
     <AsyncSection state={state}>
