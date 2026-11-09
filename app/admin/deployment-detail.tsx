@@ -12,6 +12,7 @@ import { DeployStatus } from "../clientarea/deployments/status";
 import { BuildSettings } from "../clientarea/deployments/build-settings";
 import { safeExternalUrl } from "../lib/safe-external-url";
 import { AdminDeploymentBuilds } from "./deployment-builds";
+import { DeploymentSecurityNoticeForm } from "./deployment-security-notice";
 import { AdminRuntimeLogs } from "./runtime-logs";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 
@@ -138,6 +139,8 @@ export default function AdminDeploymentDetail() {
 
         </div>
 
+
+        <DeploymentSecurityNoticeForm key={id} deploymentId={id} />
 
         <BuildSettings
           deployment={deployment}
