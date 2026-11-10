@@ -105,6 +105,7 @@ export default function AdminNewsletter() {
     setInfo(`${c.sending} (${total})`); void campaigns.refresh();
   });
 
+  const field = "mt-1 w-full rounded-xl border border-panel-border bg-panel-bg px-3 py-2 text-sm text-fg outline-none focus:border-accent";
   return (
     <div className="space-y-6">
       <PageHeader title={c.title} description={c.desc}
@@ -128,6 +129,7 @@ export default function AdminNewsletter() {
         <div role="tablist" className="flex flex-wrap gap-2">
           {LANGS.map(l => (
             <button key={l} role="tab" aria-selected={active === l} type="button" onClick={() => setActive(l)}
+              className={`adm-btn ${active === l ? "adm-btn-active" : ""}`}>
               {l.toUpperCase()}{(l === "tr" || l === "en") ? " *" : ""}{texts[l].subject && texts[l].body ? " ✓" : ""}
             </button>
           ))}
@@ -143,6 +145,8 @@ export default function AdminNewsletter() {
 
         <p className="text-xs text-panel-muted">{c.unsub}</p>
         <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => void test()} disabled={busy || !canAct} className="nv-btn nv-btn-ghost"><FlaskConical size={14} />{c.test} ({active.toUpperCase()})</button>
+          <button type="button" onClick={() => void send()} disabled={busy || !canAct} className="nv-btn nv-btn-primary"><Send size={14} />{c.send}</button>
         </div>
         {ready && <p className="text-xs text-panel-muted">{alreadySent ? c.sentOnce : dirty ? c.dirty : !draftId ? c.saveFirst : ""}</p>}
         <div aria-live="polite" className="min-h-5 text-xs">
@@ -159,6 +163,7 @@ export default function AdminNewsletter() {
                 <span className="flex flex-wrap items-center gap-2 text-xs text-panel-muted">
                   <span>{item.kind} · <strong className="text-fg">{c.status[item.status]}</strong> · {item.sent} {c.sent}{item.failed ? ` · ${item.failed} ${c.failed}` : ""} · {new Date(item.created_at).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB")}</span>
                   {item.status === "SENDING" && <button type="button" disabled={busy} onClick={() => void act(item.id, "stop")} className="rounded-full border border-panel-border px-3 py-1 font-semibold text-fg hover:bg-panel-hover disabled:opacity-50">{c.stop}</button>}
+                  {(item.status === "CANCELLED" || (item.status === "SENDING" && !item.running)) && <button type="button" disabled={busy} onClick={() => void act(item.id, "resume")} className="rounded-full bg-brand px-3 py-1 font-semibold text-brand-ink hover:bg-brand-dark disabled:opacity-50">{c.resume}</button>}
                 </span>
               </li>
             ))}

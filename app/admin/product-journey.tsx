@@ -35,6 +35,7 @@ export default function ProductJourney() {
   return <div className="space-y-8">
     <PageHeader title={copy.title} description={copy.lead} action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />} />
     <div className="flex flex-wrap gap-2" aria-label="Rapor dönemi">
+      {([7, 14, 30, 90] as const).map((value) => <button key={value} type="button" onClick={() => setDays(value)} aria-pressed={days === value} className={`adm-btn ${days === value ? "adm-btn-active" : ""}`}>{value} gün</button>)}
     </div>
 
     <AsyncSection state={state}>
@@ -43,6 +44,8 @@ export default function ProductJourney() {
         const failed = report.steps.reduce((sum, step) => sum + step.failed, 0);
         return <div className="space-y-8">
           <div className="grid gap-4 sm:grid-cols-3">
+            <Card className="p-5"><Activity size={18} className="text-accent" /><p className="mt-3 text-2xl text-fg">{completed}</p><p className="mt-1 text-xs text-panel-muted">Tamamlanan aşama olayı</p></Card>
+            <Card className="p-5"><Users size={18} className="text-accent" /><p className="mt-3 text-2xl text-fg">{report.stuckUsers.length}</p><p className="mt-1 text-xs text-panel-muted">İncelenecek kullanıcı</p></Card>
           </div>
 
           <Card className="overflow-hidden">
@@ -52,6 +55,7 @@ export default function ProductJourney() {
                 <thead><tr className="border-b border-panel-border">{["Aşama", "Giren", "Deneyen", "Tamamlayan", "Hata", "Başarı", "Medyan süre"].map((label) => <th key={label} className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-panel-muted">{label}</th>)}</tr></thead>
                   const audience = Math.max(step.entered, step.attempted, step.completed, step.failed);
                   return <tr key={step.step} className="border-b border-panel-border last:border-0 hover:bg-panel-hover/40">
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">{step.index}</span><div><p className="text-sm text-fg">{STEP_TR[step.step]}</p><p className="font-mono text-[10px] text-panel-muted">{step.step}</p></div></div></td>
                     <td className="px-4 py-3"><div className="w-28"><div className="mb-1 flex justify-between text-[11px] text-panel-muted"><span>{step.completionRate}%</span><span>{audience}</span></div><div className="h-1.5 rounded-full bg-panel-hover"><div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(100, step.completionRate)}%` }} /></div></div></td>
                     <td className="px-4 py-3 text-xs text-panel-muted"><span className="inline-flex items-center gap-1"><Clock3 size={12} />{formatDuration(step.medianDurationMs)}</span></td>
                   </tr>;

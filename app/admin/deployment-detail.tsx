@@ -137,8 +137,12 @@ export default function AdminDeploymentDetail() {
       return <div className="space-y-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl tracking-[-0.035em] text-fg sm:text-3xl">{deployment.name}</h1><DeployStatus status={deployment.status} lastError={deployment.last_error} /></div><p className="mt-2 text-sm text-panel-muted">{pick(copy.lead)}</p></div><RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} /></div>
 
+          <Card className="p-4"><UserRound size={17} className="text-accent" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.customer)}</p><Link to={`/tiramisu/users/${data.userId}`} className="mt-1 block truncate text-sm font-medium text-fg hover:text-accent">{deployment.user_email}</Link></Card>
+          <Card className="p-4"><Server size={17} className="text-accent" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.service)}</p><p className="mt-1 truncate text-sm font-medium text-fg">{data.service?.label || deployment.service_label || deployment.plan_id}</p></Card>
+          <Card className="p-4"><GitBranch size={17} className="text-accent" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.source)}</p>{repo ? <a href={repo} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm font-medium text-fg hover:text-accent">{deployment.repo_url?.replace(/^https:\/\/[^/]+\//, "")} · {deployment.branch}</a> : <p className="mt-1 text-sm text-fg">—</p>}</Card>
         </div>
 
+        <Card className="overflow-hidden"><div className="flex flex-wrap gap-2 p-4"><button disabled={busy !== null} onClick={() => void runAction("deploy")} className="adm-btn"><Rocket size={14} />{pick(copy.deploy)}</button><button disabled={busy !== null} onClick={() => void runAction("start")} className="nv-btn nv-btn-ghost"><Play size={14} />{t("dp.start")}</button><button disabled={busy !== null} onClick={() => void runAction("stop")} className="nv-btn nv-btn-ghost"><Square size={14} />{t("dp.stop")}</button><button disabled={busy !== null} onClick={() => void runAction("restart")} className="nv-btn nv-btn-ghost"><RefreshCw size={14} />{t("dp.restart")}</button><button disabled={busy !== null} onClick={() => setLogsOpen((value) => !value)} className={`adm-btn ${logsOpen ? "adm-btn-active" : ""}`}><Terminal size={14} />{pick(logsOpen ? copy.hideLogs : copy.logs)}</button></div>{logsOpen && <AdminRuntimeLogs deploymentId={id} />}<AdminDeploymentBuilds deploymentId={id} /></Card>
 
         <DeploymentSecurityNoticeForm key={id} deploymentId={id} />
 
@@ -158,6 +162,7 @@ export default function AdminDeploymentDetail() {
         />
 
         <div className="grid gap-6 xl:grid-cols-[1.2fr_.8fr]">
+          <Card className="p-5"><h2 className="font-semibold text-fg">{pick(copy.related)}</h2>{data.tickets.length ? <div className="mt-4 divide-y divide-panel-border">{data.tickets.map((ticket) => <Link key={ticket.id} to={`/tiramisu/tickets/${ticket.id}`} className="block py-3 text-sm text-fg hover:text-accent"><span className="block font-medium">{ticket.subject}</span><span className="mt-1 block text-xs text-panel-muted">{ticket.status} · <DateText value={ticket.updated_at} withTime /></span></Link>)}</div> : <p className="mt-4 text-sm text-panel-muted">{pick(copy.none)}</p>}</Card>
         </div>
       </div>;
     }}</AsyncSection>

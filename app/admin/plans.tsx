@@ -8,6 +8,7 @@ import { Card, PageHeader, AsyncSection, RefreshButton } from "../clientarea/ui"
 import { isReauthCancelled, useReauth } from "./use-reauth";
 
 const inputClass =
+  "w-full rounded-lg border border-panel-border bg-panel-bg px-2.5 py-1.5 text-sm text-fg outline-none transition-colors focus:border-accent/60";
 
 type Draft = {
   monthlyPrice: string;
@@ -114,6 +115,7 @@ function PlanRow({
         <td className="px-4 py-3.5 text-xs text-panel-muted">{plan.app_quota}</td>
         <td className="px-4 py-3.5">
           <span
+            className={`adm-pill ${plan.active ? "adm-pill-ok" : "adm-pill-neutral"}`}
           >
             {plan.active ? t("ad.planActive") : t("ad.planInactive")}
           </span>
@@ -125,6 +127,7 @@ function PlanRow({
               setDraft(toDraft(plan));
               setEditing(true);
             }}
+            className="adm-btn"
           >
             {t("ad.editPlan")}
           </button>
@@ -238,6 +241,7 @@ function PlanRow({
             type="button"
             disabled={busy || !draft.monthlyPriceUsd || !draft.yearlyPriceUsd}
             onClick={() => void save()}
+            className="nv-btn nv-btn-primary"
           >
             {busy ? t("auth.pending") : t("ad.save")}
           </button>
@@ -245,6 +249,7 @@ function PlanRow({
             type="button"
             disabled={busy}
             onClick={() => setEditing(false)}
+            className="nv-btn nv-btn-ghost"
           >
             {t("ad.cancel")}
           </button>

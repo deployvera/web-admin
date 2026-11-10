@@ -142,6 +142,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
                   autoFocus
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/60"
                 />
               </div>
 
@@ -150,6 +151,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
 
               <button
                 type="submit"
+                className="nv-btn nv-btn-primary w-full"
               >
                 {busy ? t("auth.pending") : t("ad.reauthConfirm")}
               </button>

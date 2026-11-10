@@ -93,6 +93,7 @@ export function DeploymentSecurityNoticeForm({ deploymentId }: { deploymentId: s
           </div>
         </>}
       </fieldset>}
+        <button type="submit" disabled={busy || !canPublish} className="nv-btn nv-btn-primary">
           {pick({ tr: "Panelde yayınla", en: "Publish to dashboard", de: "Im Dashboard veröffentlichen", fr: "Publier dans le tableau de bord", zh: "发布到控制面板" })}
         </button>
       </form>

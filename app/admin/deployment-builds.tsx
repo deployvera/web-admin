@@ -147,6 +147,7 @@ export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }
     <div className="border-t border-panel-border">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-2">
+          <History size={15} className="text-accent" />
           <div>
             <p className="text-xs font-semibold text-fg">{pick({ tr: "Derleme denemeleri", en: "Build attempts",
  de: "Build-Versuche",
@@ -156,6 +157,7 @@ export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }
  fr: "Commettre, déclencher, la durée et le journal de construction en toute sécurité", zh: "提交、触发器、耗时和安全构建日志" })}</p>
           </div>
         </div>
+        <button type="button" onClick={() => void state.reload()} className="adm-btn">{pick({ tr: "Yenile", en: "Refresh",
  de: "Aktualisieren",
  fr: "Rafraîchir", zh: "刷新" })}</button>
       </div>

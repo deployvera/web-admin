@@ -13,6 +13,7 @@ import { readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
 import "../clientarea/com.css";
 import "../clientarea/client-panel.css";
+import "./admin.css";
 
 /**
  * Yönetim alanı.
@@ -118,15 +119,24 @@ export default function AdminLayout() {
 
   if (access === "needsMfa") {
     return (
+      <main className="admin-workspace adm-center">
+        <div className="adm-lock-card">
+          <p className="nv-mono flex items-center gap-2 text-fg-subtle">
+            <Lock size={13} className="text-accent" />
+            {t("ad.title")}
+          </p>
+          <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.03em] text-fg">
             {t("ad.setupTitle")}
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-panel-muted">
             {t("ad.setupLead")}
           </p>
+          <Link to="/clientarea/settings" className="nv-btn nv-btn-primary mt-5 w-full">
             {t("mfa.start")}
           </Link>
           <Link
             to="/clientarea"
+            className="adm-link-muted mt-3 block text-center text-xs"
           >
             {t("ad.backToPanel")}
           </Link>
@@ -137,6 +147,13 @@ export default function AdminLayout() {
 
   if (access === "locked") {
     return (
+      <main className="admin-workspace adm-center">
+        <div className="adm-lock-card">
+          <p className="nv-mono flex items-center gap-2 text-fg-subtle">
+            <Lock size={13} className="text-accent" />
+            {t("ad.title")}
+          </p>
+          <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.03em] text-fg">
             {t("ad.unlockTitle")}
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-panel-muted">
@@ -158,6 +175,7 @@ export default function AdminLayout() {
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder={t("pc.current")}
                 aria-label={t("pc.current")}
+                className="adm-input w-full"
               />
               <input
                 autoComplete="one-time-code"
@@ -174,6 +192,7 @@ export default function AdminLayout() {
 
             <button
               type="submit"
+              className="nv-btn nv-btn-primary w-full"
             >
               {t("ad.unlock")}
             </button>
@@ -181,6 +200,7 @@ export default function AdminLayout() {
 
           <Link
             to="/clientarea"
+            className="adm-link-muted mt-4 block text-center text-xs"
           >
             {t("ad.backToPanel")}
           </Link>

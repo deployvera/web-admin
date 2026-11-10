@@ -44,6 +44,7 @@ export default function AdminMobileDevices() {
             type="button"
             onClick={() => void createPairing()}
             disabled={busy}
+            className="nv-btn nv-btn-primary"
           >
             {busy ? <RefreshCw size={15} className="animate-spin" /> : <QrCode size={15} />}
             {pairing ? "Yeni QR oluştur" : "QR oluştur"}
@@ -53,6 +54,7 @@ export default function AdminMobileDevices() {
 
       <Card className="max-w-2xl p-5 sm:p-6">
         <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
             <Smartphone size={20} />
           </span>
           <div>
@@ -87,6 +89,7 @@ export default function AdminMobileDevices() {
           </div>
         ) : (
           <div className="mt-6 rounded-xl border border-dashed border-panel-border p-6 text-center text-sm text-panel-muted">
+            <ShieldCheck className="mx-auto mb-3 text-accent" size={24} />
             QR oluşturmak için yönetici kimliğinizi yeniden doğrulamanız istenir.
           </div>
         )}

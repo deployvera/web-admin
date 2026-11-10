@@ -18,6 +18,13 @@ import { AdminDeploymentBuilds } from "./deployment-builds";
 import { AdminRuntimeLogs } from "./runtime-logs";
 import { safeExternalUrl } from "../lib/safe-external-url";
 
+const PAY_STATUS_KEYS = { SUCCEEDED: "st.succeeded", FAILED: "st.failed", PENDING: "st.pending", CANCELLED: "st.cancelled", REFUNDED: "st.refunded" } as const;
+/** Payment status through the shared st.* labels; unknown codes stay raw. */
+const payStatusLabel = (t: (key: typeof PAY_STATUS_KEYS[keyof typeof PAY_STATUS_KEYS]) => string, status: string) => {
+  const key = PAY_STATUS_KEYS[status as keyof typeof PAY_STATUS_KEYS];
+  return key ? t(key) : status;
+};
+
 const copy = {
   back: { tr: "Kullanıcılara dön", en: "Back to users",
  de: "Zurück zu den Benutzern",
@@ -121,6 +128,7 @@ const replace = (value: string, vars: Record<string, string>) =>
   Object.entries(vars).reduce((text, [key, part]) => text.replaceAll(`{${key}}`, part), value);
 
 function Section({ title, icon: Icon, children }: { title: string; icon: typeof Server; children: React.ReactNode }) {
+  return <section className="space-y-3"><h2 className="flex items-center gap-2 text-base font-semibold text-fg"><Icon size={18} className="text-accent" />{title}</h2>{children}</section>;
 }
 
 function Empty({ label }: { label: string }) {
@@ -182,6 +190,7 @@ export default function AdminUserDetail() {
     <div className="space-y-8">
       <Link to="/tiramisu/users" className="inline-flex items-center gap-2 text-sm text-panel-muted transition-colors hover:text-fg"><ArrowLeft size={16} />{pick(copy.back)}</Link>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-wrap gap-2"><Link to={`/tiramisu/users/${id}/deployments`} className="adm-btn"><Rocket size={13} />{pick({ tr: "Dağıtımları yapılandır", en: "Configure deployments", de: "Bereitstellungen konfigurieren", fr: "Configurer les déploiements", zh: "配置部署" })}</Link><RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} /></div>
       </div>
 
       <AsyncSection state={state}>
@@ -189,7 +198,8 @@ export default function AdminUserDetail() {
           </div>
 
 
-          </div>
+
+
 
         </div>}
       </AsyncSection>

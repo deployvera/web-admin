@@ -39,13 +39,16 @@ export default function AdminDatabases() {
           {Object.entries(data.engines).sort((a, b) => b[1] - a[1]).map(([technology, count]) => <MetricCard key={technology} label={engineName(technology)} value={count} icon={Database} tone="cyan" />)}
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1"><Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-panel-muted" /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={pick(copy.search)} aria-label={pick(copy.search)} className="w-full rounded-xl border border-panel-border bg-panel-card py-3 pl-10 pr-4 text-sm text-fg outline-none focus:border-accent/60" /></div>
           <select value={engine} onChange={(event) => setEngine(event.target.value)} aria-label={t("svc.databaseEngine")} className="rounded-xl border border-panel-border bg-panel-card px-4 py-3 text-sm text-fg"><option value="">{t("ad.all")}</option>{Object.keys(data.engines).sort().map((technology) => <option key={technology} value={technology}>{engineName(technology)}</option>)}</select>
         </div>
         {!filtered.length ? <EmptyState icon={<Database size={26} />} title={pick(copy.empty)} description="" /> : <Card className="overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
           <caption className="sr-only">{t("svc.databases")}</caption>
           <thead><tr className="border-b border-panel-border">{[t("svc.databaseName"), t("ad.colCustomer"), t("svc.databaseEngine"), pick(copy.source), t("pa.colStatus"), t("ad.colCreatedAt")].map((label) => <th key={label} scope="col" className="px-4 py-3.5 text-xs font-semibold text-panel-muted">{label}</th>)}</tr></thead>
           <tbody>{filtered.map((row) => <tr key={`${row.source}-${row.id}`} className="border-b border-panel-border last:border-0 hover:bg-panel-hover/40">
+            <td className="px-4 py-3.5"><Link to={`/tiramisu/users/${row.user_id}`} className="break-all text-panel-muted hover:text-accent">{row.user_email}</Link></td>
             <td className="px-4 py-3.5 text-panel-muted">{engineName(row.engine)}</td>
+            <td className="px-4 py-3.5 text-panel-muted">{row.deployment_id ? <Link to={`/tiramisu/deployments/${row.deployment_id}`} className="hover:text-accent">{row.deployment_name}</Link> : pick(row.source === "MANAGED" ? copy.managed : copy.connection)}{row.service_label && <span className="mt-1 block text-xs">{row.service_label}</span>}</td>
             <td className="px-4 py-3.5">{row.status === "UNKNOWN" ? <span className="text-panel-muted">{pick(copy.unknown)}</span> : <StatusBadge status={row.status === "RUNNING" ? "active" : row.status} />}</td>
             <td className="px-4 py-3.5 text-xs text-panel-muted"><DateText value={row.created_at} /></td>
           </tr>)}</tbody>

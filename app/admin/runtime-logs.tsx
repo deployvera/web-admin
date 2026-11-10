@@ -39,10 +39,12 @@ export function AdminRuntimeLogs({ deploymentId }: { deploymentId: string }) {
 
   return (
         <div className="flex min-w-0 items-start gap-2.5">
+          <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand ring-1 ring-white/10">
             <Terminal size={15} />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <span className="adm-pill adm-pill-ok">
                 <Radio size={10} className="animate-pulse" />{pick(copy.live)}
               </span>
             </div>

@@ -85,6 +85,7 @@ export default function AdminTicketDetail() {
                     ticket.status === "CLOSED" ? "WAITING_SUPPORT" : "CLOSED",
                   )
                 }
+                className="adm-btn"
               >
                 {ticket.status === "CLOSED" ? t("tk.reopen") : t("tk.close")}
               </button>
@@ -105,6 +106,7 @@ export default function AdminTicketDetail() {
                         <DateText value={message.created_at} withTime />
                       </p>
                       <div
+                        className={`mt-1.5 inline-block whitespace-pre-wrap rounded-2xl border p-4 text-left text-sm leading-relaxed ${support ? "border-accent/25 bg-accent/[0.07]" : "border-panel-border bg-panel-card"}`}
                       >
                         {message.body}
                       </div>
@@ -128,6 +130,7 @@ export default function AdminTicketDetail() {
                     rows={5}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
+                    className="w-full resize-y rounded-xl border border-panel-border bg-panel-bg px-4 py-3 text-sm text-fg outline-none focus:border-accent/70"
                   />
                   {error && (
                       {t(error.key, error.vars)}
@@ -136,6 +139,7 @@ export default function AdminTicketDetail() {
                   <div className="mt-3 flex justify-end">
                     <button
                       disabled={busy || !draft.trim()}
+                      className="nv-btn nv-btn-primary"
                     >
                       <Send size={15} />
                       {busy ? t("auth.pending") : t("tk.send")}
