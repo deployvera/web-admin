@@ -17,6 +17,7 @@ const copy = {
     kind: "Gönderim türü", notice: "Bilgilendirme / özel gün (ticari değil)", noticeHelp: "Aboneler + doğrulanmış aktif hesaplar. Reklam, indirim ve satış bağlantısı içermemelidir.",
     marketing: "Pazarlama", marketingHelp: "Yalnızca e-posta almayı kabul eden aboneler.",
     audience: "Alıcı sayısı", subject: "Konu", body: "Mesaj (paragraflar boş satırla ayrılır)", save: "Taslağı kaydet", test: "Test gönder (kendi adresime)", send: "Gönder",
+    saved: "Taslak kaydedildi. Şimdi test gönderebilir ya da gönderebilirsiniz.", sentOnce: "Bu metin gönderildi / gönderiliyor. Aşağıdaki Gönderimler listesinden takip edin; aynı metin tekrar gönderilemez.", saveFirst: "Önce taslağı kaydedin.", status: { DRAFT: "Taslak", SENDING: "Gönderiliyor", SENT: "Tamamlandı", CANCELLED: "Durduruldu" }, stop: "Durdur", resume: "Devam ettir", stopConfirm: "Gönderim durdurulsun mu? Daha sonra kaldığı yerden devam ettirebilirsiniz.", resumeConfirm: "Gönderim kaldığı yerden devam etsin mi? Zaten ulaşılan adreslere tekrar gönderilmez.", stopped: "Gönderim durduruldu.", resumed: "Gönderim devam ediyor.", tested: "Test e-postası yöneticinin kendi adresine gönderildi.", sending: "Gönderim başladı.", dirty: "Metinde değişiklik var; önce taslağı yeniden kaydedin.",
     confirm: (n: number) => `${n} kişiye gönderilecek. Bu işlem geri alınamaz. Devam edilsin mi?`, history: "Gönderimler", none: "Henüz gönderim yok.",
   },
   en: {
@@ -24,6 +25,7 @@ const copy = {
     kind: "Type", notice: "Notice / special day (non-promotional)", noticeHelp: "Subscribers + verified active accounts. Must not contain ads, discounts or sales links.",
     marketing: "Marketing", marketingHelp: "Only subscribers who opted in to e-mail.",
     audience: "Recipients", subject: "Subject", body: "Message (separate paragraphs with a blank line)", save: "Save draft", test: "Send test (to my address)", send: "Send",
+    saved: "Draft saved. You can now send a test or send it.", sentOnce: "This text was sent / is being sent. Follow it in the Sends list below; the same text cannot be sent again.", saveFirst: "Save the draft first.", status: { DRAFT: "Draft", SENDING: "Sending", SENT: "Done", CANCELLED: "Stopped" }, stop: "Stop", resume: "Resume", stopConfirm: "Stop this send? You can resume it later where it left off.", resumeConfirm: "Resume this send where it left off? Addresses already reached will not be mailed again.", stopped: "Send stopped.", resumed: "Send resumed.", tested: "Test e-mail sent to your own admin address.", sending: "Sending started.", dirty: "The text changed; save the draft again first.",
     confirm: (n: number) => `This will be sent to ${n} people and cannot be undone. Continue?`, history: "Sends", none: "No sends yet.",
   },
 } as const;
@@ -38,6 +40,8 @@ export default function AdminNewsletter() {
   const [texts, setTexts] = useState<Texts>(empty);
   const [active, setActive] = useState<Lang>("tr");
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [savedKey, setSavedKey] = useState<string | null>(null);
+  const [sentKey, setSentKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState("");
   const [error, setError] = useState<ApiMessage | null>(null);
@@ -61,6 +65,10 @@ export default function AdminNewsletter() {
     subjects: Object.fromEntries(LANGS.filter(l => texts[l].subject.trim()).map(l => [l, texts[l].subject.trim()])),
     bodies: Object.fromEntries(LANGS.filter(l => texts[l].body.trim()).map(l => [l, texts[l].body.trim()])),
   });
+  const currentKey = JSON.stringify(payload());
+  const dirty = Boolean(draftId) && currentKey !== savedKey;
+  const alreadySent = currentKey === sentKey;
+  const canAct = Boolean(draftId) && !dirty && !alreadySent;
   const run = async (action: () => Promise<void>) => {
     setBusy(true); setError(null); setInfo("");
     try { await action(); } catch (caught) { if (!isReauthCancelled(caught)) setError(apiMessage(caught)); } finally { setBusy(false); }
@@ -68,17 +76,33 @@ export default function AdminNewsletter() {
 
   const save = () => run(async () => {
     const { campaign } = await api.adminCreateNewsletterCampaign(payload());
+    setDraftId(campaign.id); setSavedKey(currentKey); setInfo(c.saved); void campaigns.refresh();
   });
   const test = () => run(async () => {
+    if (!canAct || !draftId) return;
     await ensureReauth(adminActionIntent.newsletterTest(draftId));
     await api.adminTestNewsletterCampaign(draftId, active);
     setInfo(c.tested);
   });
+    if (kindOfAction === "stop") {
+      await ensureReauth(adminActionIntent.newsletterCancel(id));
+      await api.adminCancelNewsletterCampaign(id);
+      setInfo(c.stopped);
+    } else {
+      await ensureReauth(adminActionIntent.newsletterSend(id));
+      await api.adminSendNewsletterCampaign(id);
+      setInfo(c.resumed);
+    }
+    void campaigns.refresh();
+  });
   const send = () => run(async () => {
+    if (!canAct || !draftId) return;
     const total = audience.data?.total ?? 0;
     if (!(await confirmAction(c.confirm(total)))) return;
     await ensureReauth(adminActionIntent.newsletterSend(draftId));
     await api.adminSendNewsletterCampaign(draftId);
+    setSentKey(currentKey); setDraftId(null); setSavedKey(null);
+    setInfo(`${c.sending} (${total})`); void campaigns.refresh();
   });
 
   return (
@@ -90,6 +114,7 @@ export default function AdminNewsletter() {
           <legend className="text-sm font-semibold text-fg">{c.kind}</legend>
           {([["NOTICE", c.notice, c.noticeHelp], ["MARKETING", c.marketing, c.marketingHelp]] as const).map(([value, label, help]) => (
             <label key={value} className="mt-2 flex cursor-pointer items-start gap-3 text-sm text-fg">
+              <input type="radio" name="kind" checked={kind === value} onChange={() => setKind(value)} className="mt-1" />
               <span><span className="font-medium">{label}</span><span className="block text-xs text-panel-muted">{help}</span></span>
             </label>
           ))}
@@ -119,6 +144,7 @@ export default function AdminNewsletter() {
         <p className="text-xs text-panel-muted">{c.unsub}</p>
         <div className="flex flex-wrap items-center gap-3">
         </div>
+        {ready && <p className="text-xs text-panel-muted">{alreadySent ? c.sentOnce : dirty ? c.dirty : !draftId ? c.saveFirst : ""}</p>}
         <div aria-live="polite" className="min-h-5 text-xs">
         </div>
       </Card>
@@ -130,6 +156,10 @@ export default function AdminNewsletter() {
             {campaigns.data.campaigns.map(item => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span className="min-w-0 truncate text-fg">{item.subjects.tr || item.subjects.en}</span>
+                <span className="flex flex-wrap items-center gap-2 text-xs text-panel-muted">
+                  <span>{item.kind} · <strong className="text-fg">{c.status[item.status]}</strong> · {item.sent} {c.sent}{item.failed ? ` · ${item.failed} ${c.failed}` : ""} · {new Date(item.created_at).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB")}</span>
+                  {item.status === "SENDING" && <button type="button" disabled={busy} onClick={() => void act(item.id, "stop")} className="rounded-full border border-panel-border px-3 py-1 font-semibold text-fg hover:bg-panel-hover disabled:opacity-50">{c.stop}</button>}
+                </span>
               </li>
             ))}
           </ul>
