@@ -235,6 +235,7 @@ function PlanRow({
           </>
         </div>
 
+        {error && <p className="mt-3 text-xs text-danger">{t(error.key, error.vars)}</p>}
 
         <div className="mt-4 flex gap-2">
           <button

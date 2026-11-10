@@ -36,6 +36,7 @@ export default function ResourceUsage() {
       const selectedCustomer=report.customers.find(r=>r.id===customer);
       const points=selectedResource?.timeline||selectedCustomer?.timeline||report.hostTimeline;
       return <div className="space-y-6">
+        {report.stale&&<p role="alert" className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm text-warning">{t("ru.stale")}</p>}
         <Card className="p-5"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-sm font-semibold text-fg">{t("ru.server")}: {report.systemName} · {report.cpuCount||"—"} vCPU</h2><span className="text-xs text-panel-muted">{t("ru.latest")}: {report.latestAt?<DateText value={report.latestAt} withTime/>:"—"}</span></div>
           <dl className="mt-4 grid gap-4 sm:grid-cols-4">{[[t("ru.cpu"),number(report.host.cpuPercent,"%")],[t("ru.memory"),`${number(report.host.memoryMb," MiB")} / ${number(report.host.totalMemoryMb," MiB")}`],[t("ru.swap"),number(report.host.swapUsedMb," MiB")],[t("ru.load"),report.host.load.map(v=>number(v)).join(" / ")]].map(([label,value])=><div key={label}><dt className="text-xs text-panel-muted">{label}</dt><dd className="mt-1 text-lg font-medium text-fg">{value}</dd></div>)}</dl>
         </Card>

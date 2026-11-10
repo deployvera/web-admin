@@ -192,14 +192,13 @@ export default function AdminUserDetail() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-wrap gap-2"><Link to={`/tiramisu/users/${id}/deployments`} className="adm-btn"><Rocket size={13} />{pick({ tr: "Dağıtımları yapılandır", en: "Configure deployments", de: "Bereitstellungen konfigurieren", fr: "Configurer les déploiements", zh: "配置部署" })}</Link><RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} /></div>
       </div>
+      {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection state={state}>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           </div>
 
-
-
-
+          </div>
 
         </div>}
       </AsyncSection>

@@ -150,6 +150,8 @@ export default function AdminNewsletter() {
         </div>
         {ready && <p className="text-xs text-panel-muted">{alreadySent ? c.sentOnce : dirty ? c.dirty : !draftId ? c.saveFirst : ""}</p>}
         <div aria-live="polite" className="min-h-5 text-xs">
+          {info && <span className="text-success">{info}</span>}
+          {error && <span className="text-danger">{t(error.key, error.vars)}{error.code ? ` (${error.code})` : ""}</span>}
         </div>
       </Card>
 

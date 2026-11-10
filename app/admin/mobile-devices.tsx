@@ -66,6 +66,7 @@ export default function AdminMobileDevices() {
           </div>
         </div>
 
+        {error && <p role="alert" className="mt-5 text-sm text-danger">{t(error.key, error.vars)}</p>}
 
         {pairing ? (
           <div className="mt-6 grid gap-6 border-t border-panel-border pt-6 sm:grid-cols-[auto_1fr] sm:items-center">

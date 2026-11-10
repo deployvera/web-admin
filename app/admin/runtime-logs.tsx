@@ -38,18 +38,23 @@ export function AdminRuntimeLogs({ deploymentId }: { deploymentId: string }) {
   usePolling(() => void state.refresh(), 8_000);
 
   return (
+    <section className="adm-terminal border-t border-panel-border bg-[#06080b]" aria-label={pick(copy.title)}>
+      <div className="flex flex-col gap-3 border-b border-[#1b2028] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-start gap-2.5">
           <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand ring-1 ring-white/10">
             <Terminal size={15} />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-xs font-semibold text-[#f2f5f7]">{pick(copy.title)}</h3>
               <span className="adm-pill adm-pill-ok">
                 <Radio size={10} className="animate-pulse" />{pick(copy.live)}
               </span>
             </div>
+            <p className="mt-1 text-[11px] text-[#8d98a5]">{pick(copy.lead)}</p>
           </div>
         </div>
+        <div className="flex shrink-0 items-center gap-3 text-[10px] text-[#8d98a5]">
           {state.lastLoadedAt && (
             <span>{pick(copy.updated)}: {new Date(state.lastLoadedAt).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
           )}
@@ -57,6 +62,7 @@ export function AdminRuntimeLogs({ deploymentId }: { deploymentId: string }) {
             type="button"
             onClick={() => void state.reload()}
             disabled={state.loading}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#2e3541] text-[#b6c0ca] transition hover:border-brand/50 hover:text-brand disabled:opacity-50"
             aria-label={pick({ tr: "Logu yenile", en: "Refresh log",
  de: "Protokoll aktualisieren",
  fr: "Rafraîchir le journal", zh: "刷新日志" })}

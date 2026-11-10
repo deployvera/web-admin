@@ -133,6 +133,7 @@ export default function AdminTicketDetail() {
                     className="w-full resize-y rounded-xl border border-panel-border bg-panel-bg px-4 py-3 text-sm text-fg outline-none focus:border-accent/70"
                   />
                   {error && (
+                    <p className="mt-2 text-xs text-danger">
                       {t(error.key, error.vars)}
                     </p>
                   )}
@@ -149,6 +150,7 @@ export default function AdminTicketDetail() {
               </Card>
             )}
             {ticket.status === "CLOSED" && error && (
+              <p className="text-xs text-danger">{t(error.key, error.vars)}</p>
             )}
           </>
         )}

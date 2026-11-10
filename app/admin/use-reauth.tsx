@@ -148,6 +148,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
 
                 />
 
+              {error && <p className="text-xs text-danger">{t(error.key, error.vars)}</p>}
 
               <button
                 type="submit"

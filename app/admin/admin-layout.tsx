@@ -186,6 +186,7 @@ export default function AdminLayout() {
             )}
 
             {error && (
+              <p role="alert" className="text-xs text-danger">
                 {t(error.key, error.vars)}
               </p>
             )}

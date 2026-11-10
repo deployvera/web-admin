@@ -104,6 +104,7 @@ function PilotDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () =
           <label className="text-xs text-panel-muted sm:col-span-2">{pick(pilotCopy.repo)}<input required type="url" pattern="https://github\.com/.+" placeholder="https://github.com/owner/repository" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/60" /></label>
           <label className="text-xs text-panel-muted sm:col-span-2">{pick(pilotCopy.stack)}<input maxLength={500} placeholder="Next.js, Node.js, PostgreSQL" value={stack} onChange={(e) => setStack(e.target.value)} className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/60" /></label>
         </div>
+        {error && <p className="mt-3 text-xs text-danger">{t(error.key, error.vars)}</p>}
         <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="nv-btn nv-btn-ghost">{t("common.cancel")}</button><button disabled={busy} className="nv-btn nv-btn-primary"><Rocket size={14} />{pick(pilotCopy.confirm)}</button></div>
       </form>
     </div>
@@ -170,6 +171,7 @@ function ResetDialog({
 
         {temp ? (
           <div className="mt-5">
+            <p className="text-xs leading-relaxed text-warning">{t("ad.tempCreated")}</p>
             <code className="mt-3 block rounded-xl bg-panel-bg p-4 text-center font-mono text-lg text-fg">
               {temp}
             </code>
@@ -203,6 +205,7 @@ function ResetDialog({
           </>
         )}
 
+        {error && <p className="mt-3 text-xs text-danger">{t(error.key, error.vars)}</p>}
       </div>
     </div>
   );
@@ -253,6 +256,7 @@ export default function AdminUsers() {
       />
 
 
+      {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection state={state}>
         )}

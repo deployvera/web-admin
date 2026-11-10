@@ -74,6 +74,7 @@ export default function AdminServices() {
       />
 
 
+      {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection
         state={state}

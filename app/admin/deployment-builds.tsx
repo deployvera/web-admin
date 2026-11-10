@@ -19,6 +19,11 @@ import { usePreferences } from "../i18n/context";
 import { LogOutput } from "../clientarea/deployments/log-output";
 
 const tone: Record<string, string> = {
+  finished: "text-success",
+  failed: "text-danger",
+  in_progress: "text-blue",
+  running: "text-blue",
+  queued: "text-warning",
   cancelled: "text-panel-muted",
 };
 
@@ -114,6 +119,8 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
         </span>
       </button>
       {open && (
+        <div className="border-t border-panel-border bg-[#06080b]">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-3 text-[11px] text-[#8d98a5]">
             <span>{build.trigger}</span>
             {build.startedAt && <DateText value={build.startedAt} withTime />}
             {build.forceRebuild && <span>{pick({ tr: "Önbelleksiz derleme", en: "Forced rebuild",
@@ -164,6 +171,7 @@ export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }
       {state.loading && !state.data ? <p className="px-4 pb-4 text-xs text-panel-muted">{pick({ tr: "Yükleniyor…", en: "Loading…",
  de: "Laden...",
  fr: "Chargement...", zh: "加载中…" })}</p>
+        : state.error ? <p className="px-4 pb-4 text-xs text-danger">{pick({ tr: "Derleme geçmişi alınamadı.", en: "Build history could not be loaded.",
  de: "Build History konnte nicht geladen werden.",
  fr: "L'historique de construction n'a pas pu être chargé.", zh: "无法加载构建历史。" })}</p>
           : state.data?.length ? state.data.slice(0, 10).map((build, index) => <AdminBuildRow key={build.id} deploymentId={deploymentId} build={build} defaultOpen={index === 0} />)
