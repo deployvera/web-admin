@@ -8,6 +8,7 @@ import {
   syncAdminSecurityFromPeers,
 } from "../api/client";
 import { ReauthProvider } from "./use-reauth";
+import { unlockAdminArea } from "../api/admin-unlock";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
