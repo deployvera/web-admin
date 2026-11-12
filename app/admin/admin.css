@@ -26,6 +26,7 @@
 .admin-workspace button:focus-visible { outline-offset: 2px; }
 
 /* ---- page chrome ---- */
+.admin-workspace .adm-link-muted, .adm-lock-card .adm-link-muted { color: var(--color-fg-muted); transition: color 100ms var(--ease-out); }
 .admin-workspace .adm-link-muted:hover { color: var(--color-fg); }
 
 .adm-sidebar {
@@ -56,6 +57,7 @@
   color: var(--color-fg-subtle); text-align: left; white-space: nowrap;
 }
 .admin-workspace tbody tr:last-child :is(td, th) { border-bottom: 0; }
+.admin-workspace tbody tr { transition: background-color 100ms var(--ease-out); }
 .admin-workspace tbody tr:hover { background: var(--color-panel-hover); }
 .admin-workspace td.font-mono, .admin-workspace .font-mono { font-family: var(--adm-mono); }
 .admin-workspace table.table-fixed { table-layout: auto; min-width: 640px; }
@@ -68,10 +70,12 @@
 .adm-input {
   height: 40px; border-radius: 10px; background: var(--color-surface);
   border: 1px solid var(--color-line-strong); color: var(--color-fg);
+  font-size: 14px; outline: none; transition: border-color 100ms var(--ease-out), box-shadow 100ms var(--ease-out);
 }
 .adm-input { padding: 0 14px; }
 .admin-workspace textarea {
   border-radius: 10px; background: var(--color-surface); border: 1px solid var(--color-line-strong);
+  color: var(--color-fg); padding: 10px 14px; font-size: 14px; outline: none; transition: border-color 100ms var(--ease-out), box-shadow 100ms var(--ease-out);
 }
 .admin-workspace :is(input, select, textarea):focus,
 .adm-input:focus {
@@ -86,6 +90,7 @@
 /* Toggle: ON = brand track + ink knob, OFF = line-strong track + fg knob. */
 .admin-workspace [role="switch"] {
   position: relative; width: 40px; height: 22px; border-radius: 999px; flex: none;
+  background: var(--color-line-strong); border: 0; transition: background-color 100ms var(--ease-out);
 }
 .admin-workspace [role="switch"][aria-checked="true"] { background: var(--color-brand); }
 .admin-workspace [role="switch"] > span { background: var(--color-fg); }
@@ -100,6 +105,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px;
   border-radius: 10px; border: 1px solid var(--color-line-strong); background: transparent;
   font-size: 12.5px; font-weight: 500; color: var(--color-fg); cursor: pointer; white-space: nowrap;
+  transition: background-color 100ms var(--ease-out), border-color 100ms var(--ease-out), color 100ms var(--ease-out), scale var(--dur-press) var(--ease-out);
 }
 .admin-workspace .adm-btn:hover { background: var(--color-panel-hover); border-color: var(--color-fg-subtle); }
 .admin-workspace .adm-btn-primary { background: var(--color-brand); border-color: transparent; color: var(--color-brand-ink); }
