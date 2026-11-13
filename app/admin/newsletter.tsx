@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
+import { Mail, Send, FlaskConical, Save, Languages } from "lucide-react";
+import { adminActionIntent, api, HostingApiError, type NewsletterKind } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { useApi } from "../api/use-api";
 import { Card, PageHeader } from "../clientarea/ui";
 import { confirmAction } from "../components/confirmation-dialog";
 import { usePreferences } from "../i18n/context";
+import { mergeTranslations, pickSource, translationTargets } from "./newsletter-translate";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 
 const LANGS = ["tr", "en", "de", "fr", "zh"] as const;
@@ -19,6 +22,8 @@ const copy = {
     audience: "Alıcı sayısı", subject: "Konu", body: "Mesaj (paragraflar boş satırla ayrılır)", save: "Taslağı kaydet", test: "Test gönder (kendi adresime)", send: "Gönder",
     saved: "Taslak kaydedildi. Şimdi test gönderebilir ya da gönderebilirsiniz.", sentOnce: "Bu metin gönderildi / gönderiliyor. Aşağıdaki Gönderimler listesinden takip edin; aynı metin tekrar gönderilemez.", saveFirst: "Önce taslağı kaydedin.", status: { DRAFT: "Taslak", SENDING: "Gönderiliyor", SENT: "Tamamlandı", CANCELLED: "Durduruldu" }, stop: "Durdur", resume: "Devam ettir", stopConfirm: "Gönderim durdurulsun mu? Daha sonra kaldığı yerden devam ettirebilirsiniz.", resumeConfirm: "Gönderim kaldığı yerden devam etsin mi? Zaten ulaşılan adreslere tekrar gönderilmez.", stopped: "Gönderim durduruldu.", resumed: "Gönderim devam ediyor.", tested: "Test e-postası yöneticinin kendi adresine gönderildi.", sending: "Gönderim başladı.", dirty: "Metinde değişiklik var; önce taslağı yeniden kaydedin.",
     confirm: (n: number) => `${n} kişiye gönderilecek. Bu işlem geri alınamaz. Devam edilsin mi?`, history: "Gönderimler", none: "Henüz gönderim yok.",
+    translate: "Diğer dillere çevir", translating: "Çevriliyor…", overwrite: "Dolu dillerin üzerine de yaz", translated: "Makine çevirisi; göndermeden önce gözden geçir.", nothingToTranslate: "Çevrilecek metin ya da boş hedef dil yok.",
+    translateErrors: { TRANSLATION_NOT_CONFIGURED: "Çeviri yapılandırılmamış (DEEPL_API_KEY eksik).", TRANSLATION_QUOTA_EXCEEDED: "DeepL çeviri kotası doldu.", TRANSLATION_BUSY: "DeepL şu an çok istek alıyor; biraz sonra tekrar deneyin.", TRANSLATION_FAILED: "Çeviri yapılamadı." } as Record<string, string>,
   },
   en: {
     title: "Newsletter", desc: "One message, delivered in each recipient’s own language. Turkish and English are required; recipients of an empty language receive English.",
@@ -27,6 +32,8 @@ const copy = {
     audience: "Recipients", subject: "Subject", body: "Message (separate paragraphs with a blank line)", save: "Save draft", test: "Send test (to my address)", send: "Send",
     saved: "Draft saved. You can now send a test or send it.", sentOnce: "This text was sent / is being sent. Follow it in the Sends list below; the same text cannot be sent again.", saveFirst: "Save the draft first.", status: { DRAFT: "Draft", SENDING: "Sending", SENT: "Done", CANCELLED: "Stopped" }, stop: "Stop", resume: "Resume", stopConfirm: "Stop this send? You can resume it later where it left off.", resumeConfirm: "Resume this send where it left off? Addresses already reached will not be mailed again.", stopped: "Send stopped.", resumed: "Send resumed.", tested: "Test e-mail sent to your own admin address.", sending: "Sending started.", dirty: "The text changed; save the draft again first.",
     confirm: (n: number) => `This will be sent to ${n} people and cannot be undone. Continue?`, history: "Sends", none: "No sends yet.",
+    translate: "Translate to other languages", translating: "Translating…", overwrite: "Also overwrite filled languages", translated: "Machine translation; review before sending.", nothingToTranslate: "No source text or no empty target language to translate.",
+    translateErrors: { TRANSLATION_NOT_CONFIGURED: "Translation is not configured (DEEPL_API_KEY missing).", TRANSLATION_QUOTA_EXCEEDED: "DeepL translation quota is used up.", TRANSLATION_BUSY: "DeepL is rate limiting; try again shortly.", TRANSLATION_FAILED: "Translation failed." } as Record<string, string>,
   },
 } as const;
 
@@ -43,6 +50,9 @@ export default function AdminNewsletter() {
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [sentKey, setSentKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [overwrite, setOverwrite] = useState(false);
+  const [translateError, setTranslateError] = useState("");
   const [info, setInfo] = useState("");
   const [error, setError] = useState<ApiMessage | null>(null);
   const audience = useApi(() => api.adminNewsletterAudience(kind), [kind]);
@@ -72,6 +82,23 @@ export default function AdminNewsletter() {
   const run = async (action: () => Promise<void>) => {
     setBusy(true); setError(null); setInfo("");
     try { await action(); } catch (caught) { if (!isReauthCancelled(caught)) setError(apiMessage(caught)); } finally { setBusy(false); }
+  };
+
+  const translate = async () => {
+    setError(null); setInfo(""); setTranslateError("");
+    const source = pickSource(texts, active, LANGS);
+    const targets = source ? translationTargets(texts, source, LANGS, overwrite) : [];
+    if (!source || !targets.length) { setInfo(c.nothingToTranslate); return; }
+    setTranslating(true);
+    try {
+      const { translations } = await api.adminTranslateNewsletter({ sourceLang: source, subject: texts[source].subject.trim(), body: texts[source].body, targets });
+      setTexts(current => mergeTranslations(current, translations, targets));
+      setInfo(c.translated);
+    } catch (caught) {
+      const code = caught instanceof HostingApiError ? caught.code : undefined;
+      if (code && c.translateErrors[code]) setTranslateError(c.translateErrors[code]);
+      else setError(apiMessage(caught));
+    } finally { setTranslating(false); }
   };
 
   const save = () => run(async () => {
@@ -143,14 +170,23 @@ export default function AdminNewsletter() {
           </label>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => void translate()} disabled={busy || translating} className="nv-btn nv-btn-ghost"><Languages size={14} />{translating ? c.translating : c.translate}</button>
+          <label className="flex items-center gap-2 text-xs text-panel-muted">
+            <input type="checkbox" checked={overwrite} onChange={e => setOverwrite(e.target.checked)} />{c.overwrite}
+          </label>
+        </div>
+
         <p className="text-xs text-panel-muted">{c.unsub}</p>
         <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={() => void save()} disabled={busy || translating || !ready || (Boolean(draftId) && !dirty) || alreadySent} className="nv-btn nv-btn-ghost"><Save size={14} />{c.save}</button>
           <button type="button" onClick={() => void test()} disabled={busy || !canAct} className="nv-btn nv-btn-ghost"><FlaskConical size={14} />{c.test} ({active.toUpperCase()})</button>
           <button type="button" onClick={() => void send()} disabled={busy || !canAct} className="nv-btn nv-btn-primary"><Send size={14} />{c.send}</button>
         </div>
         {ready && <p className="text-xs text-panel-muted">{alreadySent ? c.sentOnce : dirty ? c.dirty : !draftId ? c.saveFirst : ""}</p>}
         <div aria-live="polite" className="min-h-5 text-xs">
           {info && <span className="text-success">{info}</span>}
+          {translateError && <span className="text-danger">{translateError}</span>}
           {error && <span className="text-danger">{t(error.key, error.vars)}{error.code ? ` (${error.code})` : ""}</span>}
         </div>
       </Card>
