@@ -99,6 +99,9 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
       const intent = pending.current?.intent;
       const result = await api.adminReauth(password, code, intent);
       setAdminReauth(result.token, result.expiresInSeconds, intent);
+      // İşlem için girilen şifre görüntüleme onayını da tazeler; işlemden
+      // sonra sayfa yenilenirken şifre yeniden sorulmaz.
+      if (intent && result.view) setAdminReauth(result.view.token, result.view.expiresInSeconds);
       pending.current?.resolve();
       pending.current = null;
       setOpen(false);
