@@ -31,6 +31,7 @@ export default function AdminDeployments() {
       if (filter === "failed" && row.status !== "FAILED") return false;
       if (filter === "live" && row.status !== "LIVE") return false;
       if (filter === "progress" && !isTransitional(row.status)) return false;
+      return !needle || [row.name, row.service_id, `DV-${row.service_id.slice(0, 8)}`, row.user_email, row.repo_url, row.domain, row.last_error]
         .some((value) => String(value ?? "").toLocaleLowerCase().includes(needle));
     });
   }, [state.data, filter, search]);
