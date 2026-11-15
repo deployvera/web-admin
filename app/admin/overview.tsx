@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { useApi, usePolling } from "../api/use-api";
 import { formatPrice } from "../data/plans";
 import { usePreferences } from "../i18n/context";
@@ -7,6 +6,10 @@ import { internalMode } from "../lib/internal-mode";
 /** bigint ve NUMERIC alanlar API'de metin döner. */
 const num = (value: string | null | undefined) => Number(value ?? 0) || 0;
 
+
+const copy = {
+  failed: { tr: "Başarısız dağıtım", en: "Failed deployments", de: "Fehlgeschlagene Deployments", fr: "Déploiements en échec", zh: "失败的部署" },
+};
 
 
 
@@ -22,6 +25,7 @@ export default function AdminOverview() {
   };
 
   return (
+    <div className="space-y-6">
       <PageHeader
         title={t("ad.overview")}
         description=""
@@ -30,6 +34,8 @@ export default function AdminOverview() {
       <AsyncSection state={state}>
 
 
+                )}
+              </section>
 
       </AsyncSection>
     </div>

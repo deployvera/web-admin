@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link, Navigate, Outlet, useLocation } from "react-router";
+import { Lock } from "lucide-react";
 import {
   adminUnlockMillisRemaining,
   api,
@@ -12,6 +14,7 @@ import { unlockAdminArea } from "../api/admin-unlock";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
+import { AdminShell } from "./admin-shell";
 import "../clientarea/com.css";
 import "../clientarea/client-panel.css";
 import "./admin.css";
@@ -214,6 +217,16 @@ export default function AdminLayout() {
     return <Navigate to="/tiramisu" replace />;
   }
 
+  const lock = () => {
+    void api.adminLock().catch(() => {});
+    clearAdminSecurity();
+    setAccess("locked");
+  };
 
+  return (
+    <AdminShell internalMode={internalMode} onLock={lock}>
+      <ReauthProvider mfaRequired={mfaRequired}>
+      </ReauthProvider>
+    </AdminShell>
   );
 }
