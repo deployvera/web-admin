@@ -8,11 +8,13 @@ import {
   syncAdminSecurityFromPeers,
 } from "../api/client";
 import { ReauthProvider } from "./use-reauth";
+import { unlockAdminArea } from "../api/admin-unlock";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
 import "../clientarea/com.css";
 import "../clientarea/client-panel.css";
+import "./admin.css";
 
 /**
  * Yönetim alanı.
@@ -34,9 +36,13 @@ function NotFound() {
 }
 
 export default function AdminLayout() {
+  const { t, pick } = usePreferences();
   const location = useLocation();
   const [access, setAccess] = useState<Access>("checking");
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [internalMode, setInternalMode] = useState(false);
+  const [mfaRequired, setMfaRequired] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiMessage | null>(null);
 
@@ -62,6 +68,11 @@ export default function AdminLayout() {
         const session = await api.adminSession();
         if (cancelled) return;
 
+        setInternalMode(session.internalMode);
+        setMfaRequired(session.mfaEnabled);
+        // MFA kurulumu yalnız standart modda zorunludur. Internal modunda
+        // sunucu MFA'yı devre dışı sayar ve yönetici parola ile açar.
+        if (session.mfaSetupRequired) setAccess("needsMfa");
         else setAccess(session.unlocked ? "granted" : "locked");
       } catch (error) {
         // Sunucu yetkisize 404 döndürüyor; ağ hatasında da açmıyoruz.
@@ -92,6 +103,7 @@ export default function AdminLayout() {
     try {
       // Aynı sekmede yenileme yapılsa da sunucunun verdiği süre boyunca açık kalır.
       setAccess("granted");
+      setPassword("");
     } catch (caught) {
       setError(apiMessage(caught));
     } finally {
@@ -108,15 +120,24 @@ export default function AdminLayout() {
 
   if (access === "needsMfa") {
     return (
+      <main className="admin-workspace adm-center">
+        <div className="adm-lock-card">
+          <p className="nv-mono flex items-center gap-2 text-fg-subtle">
+            <Lock size={13} className="text-accent" />
+            {t("ad.title")}
+          </p>
+          <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.03em] text-fg">
             {t("ad.setupTitle")}
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-panel-muted">
             {t("ad.setupLead")}
           </p>
+          <Link to="/clientarea/settings" className="nv-btn nv-btn-primary mt-5 w-full">
             {t("mfa.start")}
           </Link>
           <Link
             to="/clientarea"
+            className="adm-link-muted mt-3 block text-center text-xs"
           >
             {t("ad.backToPanel")}
           </Link>
@@ -127,23 +148,53 @@ export default function AdminLayout() {
 
   if (access === "locked") {
     return (
+      <main className="admin-workspace adm-center">
+        <div className="adm-lock-card">
+          <p className="nv-mono flex items-center gap-2 text-fg-subtle">
+            <Lock size={13} className="text-accent" />
+            {t("ad.title")}
+          </p>
+          <h1 className="mt-4 text-[22px] font-semibold tracking-[-0.03em] text-fg">
             {t("ad.unlockTitle")}
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-panel-muted">
+            {internalMode
+              ? pick({ tr: "Parolanızla yönetim alanının kilidini açın. Kilit 30 dakika açık kalır.", en: "Unlock the admin area with your password. The lock stays open for 30 minutes.", de: "Entsperren Sie den Admin-Bereich mit Ihrem Passwort. Die Sperre bleibt 30 Minuten geöffnet.", fr: "Déverrouillez l’administration avec votre mot de passe. Le déverrouillage dure 30 minutes.", zh: "使用密码解锁管理区域。解锁状态保持 30 分钟。" })
+              : t("ad.unlockLead")}
           </p>
 
           <form
             method="post"
             className="mt-5 space-y-3"
           >
+            {internalMode ? (
+              <input
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder={t("pc.current")}
+                aria-label={t("pc.current")}
+                className="adm-input w-full"
+              />
+              <input
+                autoComplete="one-time-code"
+                autoFocus
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\s/g, ""))}
+              />
+            )}
 
             {error && (
+              <p role="alert" className="text-xs text-danger">
                 {t(error.key, error.vars)}
               </p>
             )}
 
             <button
               type="submit"
+              className="nv-btn nv-btn-primary w-full"
             >
               {t("ad.unlock")}
             </button>
@@ -151,6 +202,7 @@ export default function AdminLayout() {
 
           <Link
             to="/clientarea"
+            className="adm-link-muted mt-4 block text-center text-xs"
           >
             {t("ad.backToPanel")}
           </Link>
@@ -159,6 +211,8 @@ export default function AdminLayout() {
     );
   }
 
+    return <Navigate to="/tiramisu" replace />;
+  }
 
 
   );

@@ -29,6 +29,8 @@ export function useReauth(): ReauthContextValue {
   return value;
 }
 
+export function ReauthProvider({ children, mfaRequired }: { children: React.ReactNode; mfaRequired: boolean }) {
+  const { t, pick } = usePreferences();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,6 +99,9 @@ export function useReauth(): ReauthContextValue {
       const intent = pending.current?.intent;
       const result = await api.adminReauth(password, code, intent);
       setAdminReauth(result.token, result.expiresInSeconds, intent);
+      // İşlem için girilen şifre görüntüleme onayını da tazeler; işlemden
+      // sonra sayfa yenilenirken şifre yeniden sorulmaz.
+      if (intent && result.view) setAdminReauth(result.view.token, result.view.expiresInSeconds);
       pending.current?.resolve();
       pending.current = null;
       setOpen(false);
@@ -114,9 +119,11 @@ export function useReauth(): ReauthContextValue {
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="panel-modal-surface w-full max-w-sm rounded-2xl border border-panel-border bg-panel-card p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold text-fg">{t("ad.reauthTitle")}</h2>
+                <p className="mt-1 text-xs leading-relaxed text-panel-muted">{mfaRequired ? t("ad.reauthHint") : pick({ tr: "Bu bölüm hassas bilgiler veya işlemler içeriyor. Devam etmek için parolanızı tekrar girin.", en: "This area contains sensitive information or actions. Re-enter your password to continue.", de: "Dieser Bereich enthält sensible Informationen oder Aktionen. Geben Sie zum Fortfahren Ihr Passwort erneut ein.", fr: "Cette zone contient des informations ou actions sensibles. Saisissez à nouveau votre mot de passe pour continuer.", zh: "此区域包含敏感信息或操作。请重新输入密码以继续。" })}</p>
               </div>
               <button
                 type="button"
@@ -138,14 +145,17 @@ export function useReauth(): ReauthContextValue {
                   autoFocus
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/60"
                 />
               </div>
 
                 />
 
+              {error && <p className="text-xs text-danger">{t(error.key, error.vars)}</p>}
 
               <button
                 type="submit"
+                className="nv-btn nv-btn-primary w-full"
               >
                 {busy ? t("auth.pending") : t("ad.reauthConfirm")}
               </button>

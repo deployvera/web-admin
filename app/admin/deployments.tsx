@@ -6,6 +6,7 @@ import { DateText, TimeAgo } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { Card, PageHeader, AsyncSection, EmptyState, RefreshButton } from "../clientarea/ui";
 import { DeployStatus, isTransitional } from "../clientarea/deployments/status";
+import { safeExternalUrl } from "../lib/safe-external-url";
 
 
 
@@ -22,6 +23,7 @@ export default function AdminDeployments() {
   const [search, setSearch] = useState("");
   const state = useApi(() => api.adminDeployments().then((result) => result.deployments), []);
   const busy = (state.data ?? []).some((deployment) => isTransitional(deployment.status));
+  usePolling(() => void state.refresh(), busy ? 8000 : 30000);
 
   const filtered = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
@@ -38,7 +40,9 @@ export default function AdminDeployments() {
     const params = new URLSearchParams(searchParams);
     if (next === "all") params.delete("status");
     else params.set("status", next);
+    setSearchParams(params, { preventScrollReset: true });
   };
+
 
 
 }

@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import { BarChart3, CalendarDays, Receipt, Sigma } from "lucide-react";
 import { Card } from "../clientarea/ui";
 import { formatPrice } from "../data/plans";
@@ -61,7 +62,6 @@ function compact(value: number, lang: string, currency: string) {
 }
 
   const { pick, lang } = usePreferences();
-  const currencies = useMemo(() => [...new Set(rows.map((row) => row.currency))].sort(), [rows]);
   const [currency, setCurrency] = useState(currencies[0] ?? "TRY");
   const [period, setPeriod] = useState<6 | 12>(12);
 
@@ -106,16 +106,20 @@ function compact(value: number, lang: string, currency: string) {
   const hasRevenue = total > 0;
 
   return (
+    <Card className="overflow-hidden">
       <div className="flex flex-col gap-4 border-b border-panel-border p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
         <div>
           <div className="flex items-center gap-2">
+            <BarChart3 size={18} className="text-accent" />
             <h2 className="text-sm font-semibold text-fg">{pick(copy.title)}</h2>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {currencies.map((item) => (
+            <button key={item} type="button" onClick={() => setCurrency(item)} className={`adm-btn ${currency === item ? "adm-btn-active" : ""}`}>{item}</button>
           ))}
           {([6, 12] as const).map((item) => (
+            <button key={item} type="button" onClick={() => setPeriod(item)} className={`adm-btn ${period === item ? "adm-btn-active" : ""}`}>{item} {pick({ tr: "ay", en: "mo",
  de: "Mon.",
  fr: "mois", zh: "个月" })}</button>
           ))}
@@ -124,6 +128,9 @@ function compact(value: number, lang: string, currency: string) {
 
       <div className="grid grid-cols-2 gap-px bg-panel-border lg:grid-cols-4">
         {[
+          { icon: Receipt, label: pick(copy.average), value: formatPrice(averageOrder, lang, currency), tone: "text-fg-subtle" },
+          { icon: Receipt, label: pick(copy.orders), value: String(orders), tone: "text-fg-subtle" },
+          { icon: CalendarDays, label: pick(copy.best), value: best && best.revenue > 0 ? best.date.toLocaleDateString(lang, { month: "long", year: "numeric", timeZone: "UTC" }) : "—", tone: "text-fg-subtle" },
         ].map(({ icon: Icon, label, value, tone }) => (
           <div key={label} className="bg-panel-card/90 p-4 sm:p-5">
             <Icon size={15} className={tone} />
@@ -139,11 +146,17 @@ function compact(value: number, lang: string, currency: string) {
             <svg viewBox={`0 0 ${width} ${height}`} className="min-w-[720px]" role="img" aria-label={pick(copy.chartLabel)}>
               {yTicks.map((tick) => (
                 <g key={tick}>
+                  <line x1={plot.left} x2={width - plot.right} y1={y(tick)} y2={y(tick)} className="stroke-panel-border" strokeDasharray="2 4" />
                   <text x={plot.left - 12} y={y(tick) + 4} textAnchor="end" className="fill-panel-muted text-[10px]">{compact(tick, lang, currency)}</text>
                 </g>
               ))}
+              <line x1={plot.left} x2={width - plot.right} y1={averageY} y2={averageY} className="adm-avg-line" style={{ stroke: "var(--color-accent)" }} strokeWidth="1.5" strokeDasharray="6 6" />
+              <text x={width - plot.right} y={averageY - 7} textAnchor="end" className="fill-panel-muted text-[10px]">{pick(copy.monthlyAverage)} · {compact(monthlyAverage, lang, currency)}</text>
+              <path d={areaPath} style={{ fill: "var(--color-blue)", fillOpacity: 0.1 }} />
+              <polyline points={points} fill="none" style={{ stroke: "var(--color-blue)" }} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
               {series.map((point, index) => (
                 <g key={monthKey(point.date)}>
+                  <circle cx={x(index)} cy={y(point.revenue)} r="5" className="fill-panel-card" style={{ stroke: "var(--color-blue)" }} strokeWidth="2.5">
                     <title>{point.date.toLocaleDateString(lang, { month: "long", year: "numeric", timeZone: "UTC" })}: {formatPrice(point.revenue, lang, currency)} · {point.orders} {pick(copy.orders).toLocaleLowerCase()}</title>
                   </circle>
                   <text x={x(index)} y={height - 22} textAnchor="middle" className="fill-panel-muted text-[10px]">{point.date.toLocaleDateString(lang, { month: "short", timeZone: "UTC" })}</text>

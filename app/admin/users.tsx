@@ -5,8 +5,14 @@ import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import { isReauthCancelled, useReauth } from "./use-reauth";
+import { internalMode } from "../lib/internal-mode";
 
 const STATUS_TONES: Record<string, string> = {
+  ACTIVE: "adm-pill-ok",
+  PENDING_VERIFICATION: "adm-pill-warn",
+  SUSPENDED: "adm-pill-bad",
+  BANNED: "adm-pill-bad",
+  DELETED: "adm-pill-neutral",
 };
 
 const viewCustomerCopy = { tr: "Detaya git", en: "View details",
@@ -93,7 +99,13 @@ function PilotDialog({ user, onClose, onDone }: { user: AdminUser; onClose: () =
         </div>
         <p className="mt-4 text-xs leading-relaxed text-panel-muted">{pick(pilotCopy.lead)}</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <label className="text-xs text-panel-muted">{pick(pilotCopy.project)}<input required minLength={2} maxLength={120} value={projectName} onChange={(e) => setProjectName(e.target.value)} className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/60" /></label>
+          <label className="text-xs text-panel-muted">{pick(pilotCopy.launch)}<input type="date" value={targetLaunchDate} onChange={(e) => setTargetLaunchDate(e.target.value)} className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/60" /></label>
+          <label className="text-xs text-panel-muted sm:col-span-2">{pick(pilotCopy.repo)}<input required type="url" pattern="https://github\.com/.+" placeholder="https://github.com/owner/repository" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/60" /></label>
+          <label className="text-xs text-panel-muted sm:col-span-2">{pick(pilotCopy.stack)}<input maxLength={500} placeholder="Next.js, Node.js, PostgreSQL" value={stack} onChange={(e) => setStack(e.target.value)} className="mt-1.5 w-full rounded-xl border border-panel-border bg-panel-bg px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/60" /></label>
         </div>
+        {error && <p className="mt-3 text-xs text-danger">{t(error.key, error.vars)}</p>}
+        <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={onClose} className="nv-btn nv-btn-ghost">{t("common.cancel")}</button><button disabled={busy} className="nv-btn nv-btn-primary"><Rocket size={14} />{pick(pilotCopy.confirm)}</button></div>
       </form>
     </div>
   );
@@ -159,6 +171,7 @@ function ResetDialog({
 
         {temp ? (
           <div className="mt-5">
+            <p className="text-xs leading-relaxed text-warning">{t("ad.tempCreated")}</p>
             <code className="mt-3 block rounded-xl bg-panel-bg p-4 text-center font-mono text-lg text-fg">
               {temp}
             </code>
@@ -174,6 +187,7 @@ function ResetDialog({
                 type="button"
                 disabled={busy}
                 onClick={() => void run("link")}
+                className="flex w-full items-center gap-2.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-dark disabled:opacity-50"
               >
                 <Link2 size={15} />
                 {t("ad.resetLink")}
@@ -191,6 +205,7 @@ function ResetDialog({
           </>
         )}
 
+        {error && <p className="mt-3 text-xs text-danger">{t(error.key, error.vars)}</p>}
       </div>
     </div>
   );
@@ -215,6 +230,8 @@ export default function AdminUsers() {
   }, [search]);
 
   const state = useApi(() => api.adminUsers(query || undefined, scope).then((r) => r.users), [query, scope]);
+  const pilotState = useApi(() => internalMode ? Promise.resolve({ pilot: { claimed: 0, remaining: 0 } }) : api.adminDesignPartnerPilots(), []);
+  const plansState = useApi(() => internalMode ? Promise.resolve([]) : api.adminPlans().then((r) => r.plans.filter((plan) => plan.active)), []);
 
   const toggleStatus = async (user: AdminUser) => {
     const next = user.status === "SUSPENDED" ? "ACTIVE" : "SUSPENDED";
@@ -239,6 +256,7 @@ export default function AdminUsers() {
       />
 
 
+      {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection state={state}>
         )}
@@ -251,6 +269,7 @@ export default function AdminUsers() {
           onDone={() => void state.reload()}
         />
       )}
+      {!internalMode && piloting && <PilotDialog user={piloting} onClose={() => setPiloting(null)} onDone={() => { setPiloting(null); void Promise.all([state.reload(), pilotState.reload()]); }} />}
     </div>
   );
 }

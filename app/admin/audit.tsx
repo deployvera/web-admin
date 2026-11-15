@@ -1,5 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { ChevronRight, GitCommitHorizontal, Search, UserRound, X } from "lucide-react";
 import { api, type ActivityEntry } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import { Card, PageHeader, AsyncSection, RefreshButton } from "../clientarea/ui";
@@ -251,6 +254,40 @@ function actionLabel(action: string) {
 
 export default function AdminAudit() {
   const { t, pick } = usePreferences();
+  const [query,setQuery]=useState({includeOwn:false,page:0,source:"ALL" as Source,result:"ALL" as Result,search:""});
+  const {includeOwn,page,source,result}=query;
+  const [search,setSearch]=useState("");
+  const [selected, setSelected] = useState<ActivityEntry | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const state = useApi(() => api.adminAudit({...query,offset:page*100}), [query]);
+  usePolling(() => void state.refresh(), 30_000, page === 0 && !selected);
+  useEffect(() => { if (selected) dialog.current?.showModal(); else dialog.current?.close(); }, [selected]);
+  useEffect(()=>{const timer=window.setTimeout(()=>setQuery(current=>current.search===search.trim()?current:{...current,search:search.trim(),page:0}),250);return()=>window.clearTimeout(timer)},[search]);
+  const setPage=(update:(page:number)=>number)=>setQuery(current=>({...current,page:update(current.page)}));
+  const filtered=state.data?.entries??[];
+  const groups = new Map<string, ActivityEntry[]>();
+  for (const entry of filtered) { const rows = groups.get(entry.actor_email) ?? []; rows.push(entry); groups.set(entry.actor_email, rows); }
+  return <div className="space-y-6">
+    <PageHeader title={pick(copy.title)} description={pick({tr:"Müşterilerin son hareketleri. Ayrıntılar için bir olayı açın.",en:"Recent customer activity. Open an event for details.",de:"Letzte Kundenaktivität. Ereignis für Details öffnen.",fr:"Activité récente des clients. Ouvrez un événement pour les détails.",zh:"客户近期活动。打开事件查看详情。"})} action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt}/>} />
+    <Card className="space-y-4 p-4">
+      <div className="relative"><Search size={16} className="absolute left-3 top-3 text-panel-muted"/><input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={pick(copy.search)} aria-label={pick(copy.search)} className="w-full rounded-xl border border-panel-border bg-panel-bg py-2.5 pl-10 pr-4 text-sm text-fg"/></div>
+      <div className="flex flex-wrap items-center gap-2">{(["ALL", "USER", "LOGIN", "ADMIN"] as Source[]).map(value => <button key={value} type="button" aria-pressed={source === value} onClick={() => setQuery(current=>({...current,source:value,page:0}))} className={`adm-btn ${source === value ? "adm-btn-active" : ""}`}>{value === "ALL" ? pick(copy.all) : pick(sourceCopy(value))}</button>)}
+        <select value={result} onChange={e => {const value=e.target.value as Result;setQuery(current=>({...current,result:value,page:0}))}} aria-label={pick(copy.filter)} className="text-sm">{(["ALL", "SUCCESS", "FAILED"] as Result[]).map(value => <option key={value} value={value}>{value === "ALL" ? pick(copy.all) : value === "SUCCESS" ? pick(copy.success) : pick(copy.failed)}</option>)}</select>
+        <label className="ml-auto flex items-center gap-2 text-sm text-panel-muted"><input type="checkbox" checked={includeOwn} onChange={e => {const checked=e.target.checked;setQuery(current=>({...current,includeOwn:checked,page:0}))}}/>{pick({tr:"Kendi işlemlerimi de göster",en:"Include my activity",de:"Eigene Aktivität anzeigen",fr:"Inclure mon activité",zh:"包含我的活动"})}</label>
+      </div>
+    </Card>
+    <AsyncSection state={state}>
+      {() => <>{groups.size === 0 && <Card className="p-10 text-center text-sm text-panel-muted">{pick(copy.noMatch)}</Card>}{[...groups].map(([email, entries]) => <Card key={email} className="overflow-hidden">
+        <header className="flex items-center gap-3 border-b border-panel-border px-5 py-4"><UserRound size={18} className="text-accent"/><h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{email}</h2><span className="text-xs text-panel-muted">{entries.length} {pick(copy.records)}</span></header>
+        <ol className="audit-timeline">{entries.map(entry => <li key={`${entry.source}-${entry.id}`}><button type="button" onClick={() => setSelected(entry)} className="group flex w-full items-center gap-4 px-5 py-3 text-left hover:bg-panel-hover">
+          <GitCommitHorizontal aria-hidden="true" size={18} className={`shrink-0 ${entry.success ? "text-accent" : "text-danger"}`}/><span className="min-w-0 flex-1"><span className="block truncate text-sm text-fg">{pick(actionLabel(entry.action))}</span><span className="mt-0.5 block truncate text-xs text-panel-muted">{entry.target_type || pick(sourceCopy(entry.source))}{entry.target_id ? ` · ${entry.target_id.slice(0,8)}` : ""}</span></span><span className="shrink-0 text-xs text-panel-muted"><DateText value={entry.created_at} withTime/></span><ChevronRight size={14} className="shrink-0 text-panel-muted"/>
+        </button></li>)}</ol>
+      </Card>)}<nav aria-label={pick({tr:"Etkinlik sayfaları",en:"Activity pages",de:"Aktivitätsseiten",fr:"Pages d’activité",zh:"活动分页"})} className="flex items-center justify-between text-sm"><button disabled={page === 0 || state.loading} onClick={() => setPage(p => p-1)} className="adm-btn">{pick({tr:"Önceki",en:"Previous",de:"Zurück",fr:"Précédent",zh:"上一页"})}</button><span className="text-panel-muted">{page+1}</span><button disabled={!state.data?.hasMore || state.loading} onClick={() => setPage(p => p+1)} className="adm-btn">{pick({tr:"Daha eski hareketler",en:"Older activity",de:"Ältere Aktivität",fr:"Activité plus ancienne",zh:"更早活动"})}</button></nav></>}
     </AsyncSection>
+    <dialog ref={dialog} onCancel={() => setSelected(null)} onClose={() => setSelected(null)} onClick={e => {if(e.target === e.currentTarget)setSelected(null);}} aria-labelledby="audit-detail-title" className="panel-modal-surface m-auto max-h-[85dvh] audit-detail-dialog overflow-y-auto rounded-2xl border border-panel-border bg-panel-card p-6 text-fg shadow-2xl backdrop:bg-black/60">
+      {selected && <><div className="flex items-center gap-4"><h2 id="audit-detail-title" className="flex-1 text-lg font-semibold">{pick(actionLabel(selected.action))}</h2><button type="button" autoFocus onClick={() => setSelected(null)} aria-label={pick({tr:"Kapat",en:"Close",de:"Schließen",fr:"Fermer",zh:"关闭"})} className="rounded-lg border border-panel-border p-2"><X size={18}/></button></div><p className="mt-4 break-all text-sm">{selected.actor_email}</p><p className="mt-2 text-xs text-panel-muted"><DateText value={selected.created_at} withTime/> · {selected.success ? pick(copy.success) : pick(copy.failure)}</p>
+      {targetLink(selected) && <Link to={targetLink(selected)!} className="mt-4 inline-flex text-sm text-accent" onClick={() => setSelected(null)}>{pick(copy.target)} →</Link>}
+      <dl className="mt-5 grid gap-4 border-t border-panel-border pt-5 sm:grid-cols-2">{[[pick(copy.target), selected.source], ["IP", selected.ip || "—"], ...details(selected.detail)].map(([key,value]) => <div key={String(key)} className="min-w-0"><dt className="text-xs text-panel-muted">{String(key)}</dt><dd className="mt-1 break-all text-sm">{String(value)}</dd></div>)}</dl>{selected.user_agent && <p className="mt-5 break-all border-t border-panel-border pt-4 font-mono text-xs text-panel-muted">{selected.user_agent}</p>}</>}
+    </dialog>
   </div>;
 }

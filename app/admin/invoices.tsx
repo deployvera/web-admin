@@ -1,3 +1,4 @@
+import { confirmAction, promptAction, notifyAction } from "../components/confirmation-dialog";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminInvoice } from "../api/client";
@@ -16,6 +17,7 @@ function invoiceFilterFrom(value: string | null): (typeof FILTERS)[number] {
 }
 
 export default function AdminInvoices() {
+  const { t, lang, pick } = usePreferences();
   const { ensureReauth } = useReauth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = invoiceFilterFrom(searchParams.get("status"));
@@ -30,10 +32,12 @@ export default function AdminInvoices() {
     const params = new URLSearchParams(searchParams);
     if (next) params.set("status", next.toLowerCase());
     else params.delete("status");
+    setSearchParams(params, { preventScrollReset: true });
   };
 
 
   const cancel = async (row: AdminInvoice) => {
+    if (!(await confirmAction(t("ad.cancelInvoiceConfirm", { number: row.number })))) return;
     setBusy(row.id);
     setError(null);
     try {
@@ -49,10 +53,14 @@ export default function AdminInvoices() {
   };
 
   const approveTransfer = async (row: AdminInvoice) => {
+    const transferDescription = (await promptAction(t("ad.transferDescriptionPrompt", { number: row.number })))?.trim();
     if (!transferDescription || transferDescription !== row.number) {
+      if (transferDescription) (await notifyAction(t("ad.transferDescriptionMismatch", { number: row.number })));
       return;
     }
+    const reference = (await promptAction(t("ad.transferReferencePrompt", { number: row.number })))?.trim();
     if (!reference) return;
+    if (!(await confirmAction(t("ad.approveTransferConfirm", { number: row.number })))) return;
     setBusy(row.id);
     setError(null);
     try {
@@ -67,9 +75,24 @@ export default function AdminInvoices() {
     }
   };
 
+  const markUnpaid = async (row: AdminInvoice) => {
+    const reason = (await promptAction(pick({ tr: "Yanlış havale onayını geri alma nedeni (en az 3 karakter):", en: "Reason for reversing the bank transfer confirmation (at least 3 characters):", de: "Grund für die Rücknahme der Überweisungsbestätigung (mindestens 3 Zeichen):", fr: "Motif d’annulation de la confirmation du virement (3 caractères minimum) :", zh: "撤销银行转账确认的原因（至少3个字符）：" })))?.trim();
+    if (!reason || reason.length < 3) return;
+    if (!(await confirmAction(pick({ tr: "Fatura ödenmedi olacak. Vadesi geçmiş hizmet durdurulur; ilk sipariş yeniden ödeme bekler. Devam edilsin mi?", en: "Mark this invoice unpaid? Overdue services will stop; initial orders will await payment again.", de: "Rechnung als unbezahlt markieren? Überfällige Dienste werden gestoppt; Erstbestellungen warten erneut auf Zahlung.", fr: "Marquer cette facture impayée ? Les services en retard seront arrêtés ; les nouvelles commandes attendront de nouveau le paiement.", zh: "将此发票标记为未付款？逾期服务将停止，新订单将再次等待付款。" })))) return;
+    setBusy(row.id); setError(null);
+    try {
+      await ensureReauth(adminActionIntent.invoiceMarkUnpaid(row.id));
+      await api.adminMarkInvoiceUnpaid(row.id, reason);
+      await state.reload();
+    } catch (caught) {
+      if (!isReauthCancelled(caught)) setError(apiMessage(caught));
+    } finally { setBusy(null); }
+  };
+
   const refund = async (row: AdminInvoice) => {
     // Para geri veriliyor: yanlışlıkla tıklanması en pahalıya patlayacak
     // işlem, ikinci bir onay burada yerinde.
+    if (!(await confirmAction(t("ad.refundInvoiceConfirm", { number: row.number })))) return;
     setBusy(row.id);
     setError(null);
     try {
@@ -91,6 +114,7 @@ export default function AdminInvoices() {
       />
 
 
+      {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection
         state={state}

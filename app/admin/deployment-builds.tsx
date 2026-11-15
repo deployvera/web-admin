@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   XCircle,
 } from "lucide-react";
+import { HistoryPager } from "../clientarea/deployments/history-pager";
 import { api, type ApiBuild } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
@@ -18,6 +19,11 @@ import { usePreferences } from "../i18n/context";
 import { LogOutput } from "../clientarea/deployments/log-output";
 
 const tone: Record<string, string> = {
+  finished: "text-success",
+  failed: "text-danger",
+  in_progress: "text-blue",
+  running: "text-blue",
+  queued: "text-warning",
   cancelled: "text-panel-muted",
 };
 
@@ -113,6 +119,8 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
         </span>
       </button>
       {open && (
+        <div className="border-t border-panel-border bg-[#06080b]">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-3 text-[11px] text-[#8d98a5]">
             <span>{build.trigger}</span>
             {build.startedAt && <DateText value={build.startedAt} withTime />}
             {build.forceRebuild && <span>{pick({ tr: "Önbelleksiz derleme", en: "Forced rebuild",
@@ -137,12 +145,16 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
 
 export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }) {
   const { pick } = usePreferences();
+  const [page,setPage] = useState(0);
+  useEffect(()=>setPage(0),[deploymentId]);
   const hasActiveBuild = (state.data ?? []).some((build) => activeBuild(build.status));
+  usePolling(() => void state.refresh(), hasActiveBuild ? 8_000 : 30_000);
 
   return (
     <div className="border-t border-panel-border">
       <div className="flex items-center justify-between gap-3 px-4 py-3">
         <div className="flex items-center gap-2">
+          <History size={15} className="text-accent" />
           <div>
             <p className="text-xs font-semibold text-fg">{pick({ tr: "Derleme denemeleri", en: "Build attempts",
  de: "Build-Versuche",
@@ -152,17 +164,21 @@ export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }
  fr: "Commettre, déclencher, la durée et le journal de construction en toute sécurité", zh: "提交、触发器、耗时和安全构建日志" })}</p>
           </div>
         </div>
+        <button type="button" onClick={() => void state.reload()} className="adm-btn">{pick({ tr: "Yenile", en: "Refresh",
  de: "Aktualisieren",
  fr: "Rafraîchir", zh: "刷新" })}</button>
       </div>
       {state.loading && !state.data ? <p className="px-4 pb-4 text-xs text-panel-muted">{pick({ tr: "Yükleniyor…", en: "Loading…",
  de: "Laden...",
  fr: "Chargement...", zh: "加载中…" })}</p>
+        : state.error ? <p className="px-4 pb-4 text-xs text-danger">{pick({ tr: "Derleme geçmişi alınamadı.", en: "Build history could not be loaded.",
  de: "Build History konnte nicht geladen werden.",
  fr: "L'historique de construction n'a pas pu être chargé.", zh: "无法加载构建历史。" })}</p>
+          : state.data?.length ? state.data.slice(0, 10).map((build, index) => <AdminBuildRow key={build.id} deploymentId={deploymentId} build={build} defaultOpen={index === 0} />)
             : <p className="px-4 pb-4 text-xs text-panel-muted">{pick({ tr: "Henüz derleme denemesi yok.", en: "No build attempts yet.",
  de: "Noch keine Build-Versuche.",
  fr: "Aucune tentative de build pour le moment.", zh: "暂无构建尝试。" })}</p>}
+      <div className="px-4 pb-4"><HistoryPager page={page} count={state.data?.length ?? 0} onChange={setPage}/></div>
     </div>
   );
 }

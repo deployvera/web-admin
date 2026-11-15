@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/confirmation-dialog";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminService } from "../api/client";
@@ -42,6 +43,7 @@ export default function AdminServices() {
     const params = new URLSearchParams(searchParams);
     if (next) params.set("status", next.toLowerCase());
     else params.delete("status");
+    setSearchParams(params, { preventScrollReset: true });
   };
 
   const setStatus = async (row: AdminService, status: AdminService["status"]) => {
@@ -59,6 +61,8 @@ export default function AdminServices() {
     }
   };
 
+  const terminate = async (row: AdminService) => {
+    if (!(await confirmAction(t("ad.terminateConfirm")))) return;
     void setStatus(row, "TERMINATED");
   };
 
@@ -70,6 +74,7 @@ export default function AdminServices() {
       />
 
 
+      {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection
         state={state}

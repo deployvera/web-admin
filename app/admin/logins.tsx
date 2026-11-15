@@ -25,6 +25,7 @@ export default function AdminLogins() {
             type="button"
             onClick={() => setSuccessOnly(value)}
             aria-pressed={successOnly === value}
+            className={`adm-btn ${successOnly === value ? "adm-btn-active" : ""}`}
           >
             {value ? t("ad.onlySuccessful") : t("ad.all")}
           </button>
@@ -69,10 +70,12 @@ export default function AdminLogins() {
                       </td>
                       <td className="px-4 py-3.5">
                         {row.success ? (
+                          <span className="adm-pill adm-pill-ok">
                             <CheckCircle2 size={12} />
                             {t("ad.loginSuccess")}
                           </span>
                         ) : (
+                          <span className="adm-pill adm-pill-bad">
                             <XCircle size={12} />
                             {row.reason ?? t("ad.loginFailed")}
                           </span>

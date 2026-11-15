@@ -1,3 +1,4 @@
+import { confirmAction } from "../components/confirmation-dialog";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
@@ -16,6 +17,13 @@ import { isReauthCancelled, useReauth } from "./use-reauth";
 import { AdminDeploymentBuilds } from "./deployment-builds";
 import { AdminRuntimeLogs } from "./runtime-logs";
 import { safeExternalUrl } from "../lib/safe-external-url";
+
+const PAY_STATUS_KEYS = { SUCCEEDED: "st.succeeded", FAILED: "st.failed", PENDING: "st.pending", CANCELLED: "st.cancelled", REFUNDED: "st.refunded" } as const;
+/** Payment status through the shared st.* labels; unknown codes stay raw. */
+const payStatusLabel = (t: (key: typeof PAY_STATUS_KEYS[keyof typeof PAY_STATUS_KEYS]) => string, status: string) => {
+  const key = PAY_STATUS_KEYS[status as keyof typeof PAY_STATUS_KEYS];
+  return key ? t(key) : status;
+};
 
 const copy = {
   back: { tr: "Kullanıcılara dön", en: "Back to users",
@@ -120,6 +128,7 @@ const replace = (value: string, vars: Record<string, string>) =>
   Object.entries(vars).reduce((text, [key, part]) => text.replaceAll(`{${key}}`, part), value);
 
 function Section({ title, icon: Icon, children }: { title: string; icon: typeof Server; children: React.ReactNode }) {
+  return <section className="space-y-3"><h2 className="flex items-center gap-2 text-base font-semibold text-fg"><Icon size={18} className="text-accent" />{title}</h2>{children}</section>;
 }
 
 function Empty({ label }: { label: string }) {
@@ -154,6 +163,7 @@ export default function AdminUserDetail() {
   const lastLogin = state.data?.logins.find((item) => item.success);
 
   const serviceAction = async (service: AdminService, status: "ACTIVE" | "SUSPENDED" | "TERMINATED") => {
+    if (status === "TERMINATED" && !(await confirmAction(t("ad.terminateConfirm")))) return;
     setBusy(service.id); setError(null);
     try {
       await ensureReauth(adminActionIntent.serviceStatus(service.id));
@@ -165,6 +175,7 @@ export default function AdminUserDetail() {
   };
 
   const deploymentAction = async (deployment: AdminDeployment, action: "deploy" | "start" | "stop" | "restart") => {
+    if (!(await confirmAction(replace(pick(copy.confirmAction), { name: deployment.name, action })))) return;
     setBusy(deployment.id); setError(null);
     try {
       await ensureReauth(adminActionIntent.deploymentAction(deployment.id, action));
@@ -179,12 +190,13 @@ export default function AdminUserDetail() {
     <div className="space-y-8">
       <Link to="/tiramisu/users" className="inline-flex items-center gap-2 text-sm text-panel-muted transition-colors hover:text-fg"><ArrowLeft size={16} />{pick(copy.back)}</Link>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-wrap gap-2"><Link to={`/tiramisu/users/${id}/deployments`} className="adm-btn"><Rocket size={13} />{pick({ tr: "Dağıtımları yapılandır", en: "Configure deployments", de: "Bereitstellungen konfigurieren", fr: "Configurer les déploiements", zh: "配置部署" })}</Link><RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} /></div>
       </div>
+      {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection state={state}>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           </div>
-
 
           </div>
 

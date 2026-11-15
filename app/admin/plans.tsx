@@ -8,10 +8,13 @@ import { Card, PageHeader, AsyncSection, RefreshButton } from "../clientarea/ui"
 import { isReauthCancelled, useReauth } from "./use-reauth";
 
 const inputClass =
+  "w-full rounded-lg border border-panel-border bg-panel-bg px-2.5 py-1.5 text-sm text-fg outline-none transition-colors focus:border-accent/60";
 
 type Draft = {
   monthlyPrice: string;
   yearlyPrice: string;
+  monthlyPriceEur: string;
+  yearlyPriceEur: string;
   monthlyPriceUsd: string;
   yearlyPriceUsd: string;
   active: boolean;
@@ -24,6 +27,8 @@ type Draft = {
 const toDraft = (plan: AdminPlan): Draft => ({
   monthlyPrice: plan.monthly_price,
   yearlyPrice: plan.yearly_price,
+  monthlyPriceEur: plan.monthly_price_eur ?? "",
+  yearlyPriceEur: plan.yearly_price_eur ?? "",
   monthlyPriceUsd: plan.monthly_price_usd ?? "",
   yearlyPriceUsd: plan.yearly_price_usd ?? "",
   active: plan.active,
@@ -61,6 +66,8 @@ function PlanRow({
       const input: PlanUpdateInput = {
         monthlyPrice: Number(draft.monthlyPrice),
         yearlyPrice: Number(draft.yearlyPrice),
+        monthlyPriceEur: draft.monthlyPriceEur === "" ? null : Number(draft.monthlyPriceEur),
+        yearlyPriceEur: draft.yearlyPriceEur === "" ? null : Number(draft.yearlyPriceEur),
         monthlyPriceUsd: Number(draft.monthlyPriceUsd),
         yearlyPriceUsd: Number(draft.yearlyPriceUsd),
         active: draft.active,
@@ -100,12 +107,15 @@ function PlanRow({
         <td className="px-4 py-3.5 text-sm text-fg">
           {plan.yearly_price_usd == null ? "—" : formatPrice(Number(plan.yearly_price_usd), lang, "USD")}
         </td>
+        <td className="px-4 py-3.5 text-sm text-fg">{plan.monthly_price_eur == null ? "—" : formatPrice(Number(plan.monthly_price_eur),lang,"EUR")}</td>
+        <td className="px-4 py-3.5 text-sm text-fg">{plan.yearly_price_eur == null ? "—" : formatPrice(Number(plan.yearly_price_eur),lang,"EUR")}</td>
         <td className="px-4 py-3.5 text-xs text-panel-muted">
           {`${plan.cpu_limit ?? "—"} vCPU · ${plan.memory_mb ?? "—"} MB · ${plan.disk_gb ?? "—"} GB`}
         </td>
         <td className="px-4 py-3.5 text-xs text-panel-muted">{plan.app_quota}</td>
         <td className="px-4 py-3.5">
           <span
+            className={`adm-pill ${plan.active ? "adm-pill-ok" : "adm-pill-neutral"}`}
           >
             {plan.active ? t("ad.planActive") : t("ad.planInactive")}
           </span>
@@ -117,6 +127,7 @@ function PlanRow({
               setDraft(toDraft(plan));
               setEditing(true);
             }}
+            className="adm-btn"
           >
             {t("ad.editPlan")}
           </button>
@@ -127,6 +138,7 @@ function PlanRow({
 
   return (
     <tr className="border-b border-panel-border bg-panel-hover/30 last:border-0">
+      <th scope="row" colSpan={12} className="px-4 py-4 text-left font-normal">
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-medium text-fg">{pick(plan.name)}</span>
           <span className="font-mono text-xs text-panel-muted">{plan.id}</span>
@@ -163,6 +175,8 @@ function PlanRow({
             {t("ad.yearlyPriceUsd")}
             <input type="number" min={0} step="0.01" required value={draft.yearlyPriceUsd} onChange={(e) => set("yearlyPriceUsd", e.target.value)} className={`${inputClass} mt-1`} />
           </label>
+          <label className="text-xs text-panel-muted">{t("ad.monthlyPriceEur")}<input type="number" min={0} step="0.01" value={draft.monthlyPriceEur} onChange={e=>set("monthlyPriceEur",e.target.value)} className={`${inputClass} mt-1`}/></label>
+          <label className="text-xs text-panel-muted">{t("ad.yearlyPriceEur")}<input type="number" min={0} step="0.01" value={draft.yearlyPriceEur} onChange={e=>set("yearlyPriceEur",e.target.value)} className={`${inputClass} mt-1`}/></label>
           <label className="text-xs text-panel-muted">
             {t("ad.appQuota")}
             <input
@@ -221,12 +235,14 @@ function PlanRow({
           </>
         </div>
 
+        {error && <p className="mt-3 text-xs text-danger">{t(error.key, error.vars)}</p>}
 
         <div className="mt-4 flex gap-2">
           <button
             type="button"
             disabled={busy || !draft.monthlyPriceUsd || !draft.yearlyPriceUsd}
             onClick={() => void save()}
+            className="nv-btn nv-btn-primary"
           >
             {busy ? t("auth.pending") : t("ad.save")}
           </button>
@@ -234,6 +250,7 @@ function PlanRow({
             type="button"
             disabled={busy}
             onClick={() => setEditing(false)}
+            className="nv-btn nv-btn-ghost"
           >
             {t("ad.cancel")}
           </button>
@@ -267,6 +284,7 @@ export default function AdminPlans() {
                 <caption className="sr-only">{t("ad.plans")}</caption>
                 <thead>
                   <tr className="border-b border-panel-border">
+                    {["ad.colPlan", "ad.colCategory", "ad.monthlyPrice", "ad.yearlyPrice", "ad.monthlyPriceUsd", "ad.yearlyPriceUsd", "ad.monthlyPriceEur", "ad.yearlyPriceEur", "ad.colLimits", "ad.appQuota", "pa.colStatus", ""].map(
                       (key, index) => (
                         <th
                           key={key || `spacer-${index}`}
