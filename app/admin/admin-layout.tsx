@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router";
 import { Lock } from "lucide-react";
 import {
-  adminUnlockMillisRemaining,
   api,
   clearAdminSecurity,
   HostingApiError,
@@ -75,8 +74,6 @@ export default function AdminLayout() {
         setMfaRequired(session.mfaEnabled);
         // MFA kurulumu yalnız standart modda zorunludur. Internal modunda
         // sunucu MFA'yı devre dışı sayar ve yönetici parola ile açar.
-        if (session.mfaSetupRequired) setAccess("needsMfa");
-        else setAccess(session.unlocked ? "granted" : "locked");
       } catch (error) {
         // Sunucu yetkisize 404 döndürüyor; ağ hatasında da açmıyoruz.
         void (error instanceof HostingApiError);
@@ -88,18 +85,6 @@ export default function AdminLayout() {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (access !== "granted") return;
-    const remaining = adminUnlockMillisRemaining();
-    if (remaining <= 0) {
-      setAccess("locked");
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      clearAdminSecurity();
-      setAccess("locked");
-    }, remaining);
 
     setBusy(true);
     setError(null);
