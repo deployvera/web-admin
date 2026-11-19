@@ -14,6 +14,10 @@ const STEP_TR: Record<ProductJourneyStep, string> = {
   deployment_setup: "Dağıtım ayarları", deployment_creation: "Dağıtım oluşturma",
   build_start: "Derleme başlatma", first_live_deploy: "İlk canlı dağıtım", return_visit: "Geri dönüş",
 };
+const FEEDBACK_TR: Record<string, string> = {
+  price: "Fiyat", unclear: "Paket veya süreç belirsiz", trust: "Güven veya güvenlik",
+  missing_feature: "Eksik özellik", technical: "Teknik sorun", not_ready: "Şimdi hazır değil", other: "Diğer",
+};
 
 const formatDuration = (ms: number | null) => {
   if (ms === null) return "—";
@@ -65,6 +69,18 @@ export default function ProductJourney() {
               </table>
             </div>
           </Card>
+
+          <section>
+            <h2 className="text-lg text-fg">Kayıt kaynağı ve aktivasyon</h2>
+            <p className="mt-1 text-xs text-panel-muted">UTM/referrer kaynağına göre kayıt, e-posta doğrulama, depo bağlantısı ve ilk canlı proje. IP adresi saklanmaz.</p>
+            {report.attribution.channels.length === 0 ? <div className="mt-4"><EmptyState icon={<Users size={25} />} title="Bu dönemde kaynak verisi yok" description="Kaynaklar, ölçüm izni veren ziyaretçiler ve kayıt sırasında gönderilen kampanya bilgileriyle görünür." /></div> : <Card className="mt-4 overflow-hidden"><div className="overflow-x-auto"><table className="w-full min-w-[760px]"><thead><tr className="border-b border-panel-border">{["Kaynak", "Ortam", "Kampanya", "Kayıt", "Doğrulanan", "Depo", "Proje", "Canlı"].map((label) => <th key={label} className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-panel-muted">{label}</th>)}</tr></thead><tbody>{report.attribution.channels.map((channel) => <tr key={`${channel.source}:${channel.medium}:${channel.campaign}`} className="border-b border-panel-border last:border-0"><td className="px-4 py-3 text-sm text-fg">{channel.source}</td><td className="px-4 py-3 text-xs text-panel-muted">{channel.medium}</td><td className="px-4 py-3 text-xs text-panel-muted">{channel.campaign}</td><td className="px-4 py-3 text-sm text-fg">{channel.registrations}</td><td className="px-4 py-3 text-sm text-fg">{channel.verified}</td><td className="px-4 py-3 text-sm text-fg">{channel.connected_github}</td><td className="px-4 py-3 text-sm text-fg">{channel.created_project}</td><td className="px-4 py-3 text-sm text-emerald-400">{channel.first_live_deploy}</td></tr>)}</tbody></table></div></Card>}
+          </section>
+
+          <section>
+            <h2 className="text-lg text-fg">Kayıt sırasında bildirilen engeller</h2>
+            <p className="mt-1 text-xs text-panel-muted">İsteğe bağlı anonim yanıtlar. Hesap veya IP bilgisi tutulmaz.</p>
+            {report.exitFeedback.reasons.length === 0 ? <div className="mt-4"><EmptyState icon={<TriangleAlert size={25} />} title="Bu dönemde yanıt yok" description="Kayıt ekranındaki isteğe bağlı yanıtlar burada görünür." /></div> : <Card className="mt-4 overflow-hidden"><div className="divide-y divide-panel-border">{report.exitFeedback.reasons.map((item) => <div key={item.reason} className="flex items-center justify-between gap-4 px-4 py-3"><span className="text-sm text-fg">{FEEDBACK_TR[item.reason] ?? item.reason}</span><span className="text-sm font-semibold tabular-nums text-fg">{item.count}</span></div>)}</div><p className="border-t border-panel-border px-4 py-3 text-xs text-panel-muted">Toplam yanıt: {report.exitFeedback.total}</p></Card>}
+          </section>
 
           <section>
             <h2 className="text-lg text-fg">Takılan veya yarım bırakan kullanıcılar</h2>
