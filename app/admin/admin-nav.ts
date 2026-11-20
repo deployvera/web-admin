@@ -44,8 +44,19 @@ export type AdminNavGroup = {
 
 };
 
+export const AUDIENCE_LABEL: Localized = {
+  tr: "Ülke, IP ve kaynaklar",
+  en: "Countries, IPs & sources",
+  de: "Länder, IPs & Quellen",
+  fr: "Pays, IP et sources",
+  zh: "国家、IP 与来源",
+};
+
 export const ADMIN_NAV: readonly AdminNavGroup[] = [
   {
+    items: [
+      { to: "/tiramisu", end: true, label: "ad.overview", icon: LayoutDashboard },
+    ],
   },
   {
     id: "customers",

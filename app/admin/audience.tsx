@@ -1,0 +1,290 @@
+import { api, type AdminAudienceReport } from "../api/client";
+import { DateText } from "../components/datetime";
+import { usePreferences } from "../i18n/context";
+import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton, StatusBadge } from "../clientarea/ui";
+
+export default function AdminAudience() {
+  const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
+
+  const title = pick({
+    tr: "Ziyaretçi coğrafyası, kaynak ve trafik",
+    en: "Audience geography, sources & traffic",
+    de: "Besucherherkunft, Quellen & Traffic",
+    fr: "Géographie, sources et trafic",
+    zh: "访客地域、来源与流量",
+  });
+  const description = pick({
+    tr: "Kayıtların ve API isteklerinin hangi ülke, şehir, IP ve yönlendiren kaynaktan geldiğini gösterir.",
+    en: "Track countries, cities, IPs, and acquisition sources across registrations and live traffic.",
+    de: "Zeigt Länder, Städte, IP-Adressen und Herkunftsquellen für Registrierungen und Anfragen.",
+    fr: "Suivez les pays, villes, adresses IP et sources d'acquisition des inscriptions et requêtes.",
+    zh: "查看注册和实时请求来自的国家、城市、IP 和推荐来源。",
+  });
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        title={title}
+        description={description}
+        action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />}
+      />
+
+      <div className="flex flex-wrap gap-2">
+        {([7, 14, 30, 90] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setDays(value)}
+            aria-pressed={days === value}
+            className={`adm-btn ${days === value ? "adm-btn-active" : ""}`}
+          >
+            {value} gün
+          </button>
+        ))}
+      </div>
+
+      <AsyncSection state={state}>
+        {(report: AdminAudienceReport) => {
+          const s = report.summary;
+          return (
+            <div className="space-y-9">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <Card className="p-5">
+                  <Users size={18} className="text-accent" />
+                  <p className="mt-3 text-2xl font-semibold text-fg tabular-nums">
+                    {s.totalUsers} <span className="text-sm font-normal text-panel-muted">/ +{s.recentUsers}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-panel-muted">Toplam kullanıcı / son {report.days} gün</p>
+                </Card>
+                <Card className="p-5">
+                  <Globe2 size={18} className="text-accent" />
+                  <p className="mt-3 text-2xl font-semibold text-fg tabular-nums">
+                    {s.uniqueCountries} <span className="text-sm font-normal text-panel-muted">ülke · {s.uniqueCities} şehir</span>
+                  </p>
+                </Card>
+                <Card className="p-5">
+                  <Network size={18} className="text-accent" />
+                  <p className="mt-3 text-2xl font-semibold text-fg tabular-nums">{s.uniqueIpsWindow}</p>
+                  <p className="mt-1 text-xs text-panel-muted">Son {report.days} gün benzersiz IP</p>
+                </Card>
+                <Card className="p-5">
+                  <Activity size={18} className="text-accent" />
+                  <p className="mt-3 text-2xl font-semibold text-fg tabular-nums">{s.requestsWindow}</p>
+                  <p className="mt-1 text-xs text-panel-muted">Kaydedilen API isteği</p>
+                </Card>
+              </div>
+
+              <div className="grid gap-6 xl:grid-cols-2">
+                <section className="space-y-3">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                    <Globe2 size={17} className="text-accent" /> Ülke dağılımı
+                  </h2>
+                  {report.byCountry.length === 0 ? (
+                    <EmptyState icon={<Globe2 size={24} />} title="Henüz ülke verisi yok" description="" />
+                  ) : (
+                    <Card className="overflow-hidden">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                            <th className="px-4 py-3">Ülke</th>
+                            <th className="px-4 py-3 text-right">Kayıt</th>
+                            <th className="px-4 py-3 text-right">Son {report.days}g</th>
+                            <th className="px-4 py-3 text-right">Hizmet</th>
+                            <th className="px-4 py-3 text-right">İstek</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.byCountry.map((row) => (
+                            <tr key={row.country_code} className="border-b border-panel-border last:border-0">
+                              <td className="px-4 py-2.5">
+                                <span className="mr-2 rounded bg-elev px-1.5 py-0.5 font-mono text-xs text-accent">{row.country_code}</span>
+                                <span className="text-fg">{row.country_name}</span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right tabular-nums text-fg">{row.users}</td>
+                              <td className="px-4 py-2.5 text-right tabular-nums text-panel-muted">{row.recent_users}</td>
+                              <td className="px-4 py-2.5 text-right tabular-nums text-success">{row.active_services}</td>
+                              <td className="px-4 py-2.5 text-right tabular-nums text-panel-muted">{row.requests}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </Card>
+                  )}
+                </section>
+
+                <section className="space-y-3">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                    <MapPin size={17} className="text-accent" /> Şehir dağılımı
+                  </h2>
+                  {report.byCity.length === 0 ? (
+                    <EmptyState icon={<MapPin size={24} />} title="Henüz şehir verisi yok" description="" />
+                  ) : (
+                    <Card className="overflow-hidden">
+                      <table className="w-full text-sm">
+                        <thead>
+                          <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                            <th className="px-4 py-3">Şehir</th>
+                            <th className="px-4 py-3">Ülke</th>
+                            <th className="px-4 py-3 text-right">Kayıt</th>
+                            <th className="px-4 py-3 text-right">Hizmet</th>
+                            <th className="px-4 py-3 text-right">İstek</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.byCity.map((row) => (
+                            <tr key={`${row.country_code}:${row.city}`} className="border-b border-panel-border last:border-0">
+                              <td className="px-4 py-2.5 text-fg">{row.city}</td>
+                              <td className="px-4 py-2.5 text-right tabular-nums text-fg">{row.users}</td>
+                              <td className="px-4 py-2.5 text-right tabular-nums text-success">{row.active_services}</td>
+                              <td className="px-4 py-2.5 text-right tabular-nums text-panel-muted">{row.requests}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </Card>
+                  )}
+                </section>
+              </div>
+
+              <section className="space-y-3">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                </h2>
+                <Card className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[680px] text-sm">
+                      <thead>
+                        <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                          <th className="px-4 py-3">Kaynak</th>
+                          <th className="px-4 py-3">Ortam</th>
+                          <th className="px-4 py-3">Kampanya</th>
+                          <th className="px-4 py-3">Referrer</th>
+                          <th className="px-4 py-3 text-right">Kayıt</th>
+                          <th className="px-4 py-3 text-right">Doğrulanan</th>
+                          <th className="px-4 py-3 text-right">Aktif hizmet</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.bySource.map((row, idx) => (
+                          <tr key={`${row.source}:${row.medium}:${row.campaign}:${row.referrer_host}:${idx}`} className="border-b border-panel-border last:border-0">
+                            <td className="px-4 py-2.5 text-xs text-panel-muted">{row.medium}</td>
+                            <td className="px-4 py-2.5 text-xs text-panel-muted">{row.campaign}</td>
+                            <td className="px-4 py-2.5 font-mono text-xs text-panel-muted">{row.referrer_host || "—"}</td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-fg">{row.users}</td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-fg">{row.verified}</td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-success">{row.active_services}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </section>
+
+              <section className="space-y-3">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                </h2>
+                <Card className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[920px] text-sm">
+                      <thead>
+                        <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                          <th className="px-4 py-3">Kullanıcı</th>
+                          <th className="px-4 py-3">Durum</th>
+                          <th className="px-4 py-3">Konum</th>
+                          <th className="px-4 py-3">IP / ISP</th>
+                          <th className="px-4 py-3">Kaynak / Referrer</th>
+                          <th className="px-4 py-3">Tarih</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.recentRegistrations.map((u) => (
+                          <tr key={u.id} className="border-b border-panel-border last:border-0 hover:bg-panel-hover/30">
+                            <td className="px-4 py-3">
+                              <Link to={`/tiramisu/users/${u.id}`} className="font-medium text-fg hover:text-accent">
+                                {u.email}
+                              </Link>
+                              {(u.name || u.surname) && (
+                                <p className="text-xs text-panel-muted">{[u.name, u.surname].filter(Boolean).join(" ")}</p>
+                              )}
+                            </td>
+                            <td className="px-4 py-3"><StatusBadge status={u.status} /></td>
+                            <td className="px-4 py-3 text-xs text-fg">
+                              <span className="mr-1.5 rounded bg-elev px-1.5 py-0.5 font-mono text-accent">{u.country_code}</span>
+                              {u.city !== "Bilinmiyor" ? `${u.city}, ` : ""}{u.country_name}
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-mono text-xs text-fg">{u.ip || "—"}</p>
+                              {u.isp && <p className="max-w-[200px] truncate text-[11px] text-panel-muted" title={u.isp}>{u.isp}</p>}
+                            </td>
+                            <td className="px-4 py-3 text-xs text-panel-muted">
+                              {(u.referrer_host || u.landing_path) && (
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-xs text-panel-muted">
+                              <DateText value={u.created_at} withTime />
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              </section>
+
+              <section className="space-y-3">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                </h2>
+                {report.recentRequests.length === 0 ? (
+                  <EmptyState icon={<Radio size={24} />} title="Henüz trafik kaydı yok" description="Güncelleme sonrası gelen yeni API istekleri burada gerçek zamanlı birikir." />
+                ) : (
+                  <Card className="overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[920px] text-sm">
+                        <thead>
+                          <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                            <th className="px-4 py-3">Zaman</th>
+                            <th className="px-4 py-3">İstek</th>
+                            <th className="px-4 py-3">Kullanıcı</th>
+                            <th className="px-4 py-3">IP / ISP</th>
+                            <th className="px-4 py-3">Konum</th>
+                            <th className="px-4 py-3">Referrer</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.recentRequests.map((req) => (
+                            <tr key={req.id} className="border-b border-panel-border last:border-0">
+                              <td className="px-4 py-2.5 text-xs text-panel-muted"><DateText value={req.created_at} withTime /></td>
+                              <td className="px-4 py-2.5 font-mono text-xs text-fg">
+                                <span className="mr-1.5 text-accent">{req.method}</span>
+                                <span className="break-all">{req.path}</span>
+                                {req.status_code !== null && <span className="ml-1.5 text-panel-muted">({req.status_code})</span>}
+                              </td>
+                              <td className="px-4 py-2.5 text-xs text-panel-muted">
+                                {req.user_id && req.user_email ? (
+                                  <Link to={`/tiramisu/users/${req.user_id}`} className="text-fg hover:text-accent">{req.user_email}</Link>
+                                ) : "Anonim"}
+                              </td>
+                              <td className="px-4 py-2.5">
+                                <p className="font-mono text-xs text-fg">{req.ip}</p>
+                                {req.isp && <p className="max-w-[180px] truncate text-[11px] text-panel-muted" title={req.isp}>{req.isp}</p>}
+                              </td>
+                              <td className="px-4 py-2.5 text-xs text-fg">
+                                <span className="mr-1 font-mono text-accent">{req.country_code}</span>
+                                {req.city !== "Bilinmiyor" ? `${req.city}, ` : ""}{req.country_name}
+                              </td>
+                              <td className="px-4 py-2.5 font-mono text-xs text-panel-muted">{req.referrer_host || "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Card>
+                )}
+              </section>
+            </div>
+          );
+        }}
+      </AsyncSection>
+    </div>
+  );
+}
