@@ -5,4 +5,5 @@ export function resolveAdminAccess(
   internalMode: boolean,
 ): AdminAccess {
   if (!internalMode && !session.mfaEnabled) return "needsMfa";
+  return session.unlocked ? "granted" : "locked";
 }

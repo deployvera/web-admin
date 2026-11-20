@@ -150,6 +150,7 @@ export default function AdminUserDetail() {
   const [error, setError] = useState<ApiMessage | null>(null);
   const [openLogs, setOpenLogs] = useState<string | null>(null);
 
+  const state = useApi(() => api.adminUserWorkspace(id ?? ""), [id]);
 
   const paidTotals = useMemo(() => {
     const totals = new Map<string, number>();

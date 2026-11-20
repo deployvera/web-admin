@@ -86,6 +86,7 @@ export function CustomerDeploymentForm({ userId, services, deployment, onDone, o
       const response = await api.adminDeploymentSourceMigration(deployment.id);
       setMigration(response.migration);
     } catch (caught) {
+      setError(apiMessage(caught));
     } finally {
       setBusy(false);
     }

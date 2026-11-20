@@ -12,6 +12,7 @@ export default function CustomerDeploymentManager() {
   const { id = "" } = useParams();
   const { pick, t } = usePreferences();
   const [editor, setEditor] = useState<"new" | string | null>(null);
+  const state = useApi(() => api.adminUserWorkspace(id), [id]);
 
   return <div className="space-y-8">
     <Link to={`/tiramisu/users/${id}`} className="inline-flex items-center gap-2 text-sm text-panel-muted hover:text-fg"><ArrowLeft size={16} />{pick({ tr: "Müşteri detayına dön", en: "Back to customer", de: "Zurück zum Kunden", fr: "Retour au client", zh: "返回客户" })}</Link>

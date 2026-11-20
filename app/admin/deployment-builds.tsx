@@ -147,6 +147,10 @@ export function AdminDeploymentBuilds({ deploymentId }: { deploymentId: string }
   const { pick } = usePreferences();
   const [page,setPage] = useState(0);
   useEffect(()=>setPage(0),[deploymentId]);
+  const state = useApi(
+    () => api.adminDeploymentBuilds(deploymentId, page).then((result) => result.builds),
+    [deploymentId, page],
+  );
   const hasActiveBuild = (state.data ?? []).some((build) => activeBuild(build.status));
   usePolling(() => void state.refresh(), hasActiveBuild ? 8_000 : 30_000);
 
