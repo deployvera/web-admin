@@ -82,6 +82,177 @@ export default function AdminAudience() {
               </div>
 
 
+              {report.visitorDemand && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                      </h2>
+                      <p className="mt-0.5 text-xs text-panel-muted">
+                        Henüz kayıt olmamış ziyaretçilerin hangi ülke, şehir, kaynak ve sayfalardan geldiğini; hangi ülkede ne kadar potansiyel talep ve dönüşüm olduğunu gösterir.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <Card className="p-4">
+                      <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">
+                        {report.visitorDemand.summary.totalVisitorIps.toLocaleString("tr-TR")}
+                      </p>
+                      <p className="mt-1 text-[11px] text-panel-muted">
+                        Kayıtlı IP: {report.visitorDemand.summary.registeredVisitorIps} · Kayıtsız IP: {report.visitorDemand.summary.unregisteredVisitorIps}
+                      </p>
+                    </Card>
+                    <Card className="p-4">
+                      <p className="text-xs text-panel-muted">Kayıtsız (Potansiyel) Ziyaretçi IP</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums text-warning">
+                        {report.visitorDemand.summary.unregisteredVisitorIps.toLocaleString("tr-TR")}
+                      </p>
+                      <p className="mt-1 text-[11px] text-panel-muted">
+                        Siteyi inceleyip henüz hesap açmamış tekil IP
+                      </p>
+                    </Card>
+                    <Card className="p-4">
+                      <p className="text-xs text-panel-muted">Kayıtsız Ziyaretçi Etkileşimi</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">
+                        {report.visitorDemand.summary.unregisteredRequests.toLocaleString("tr-TR")}
+                      </p>
+                      <p className="mt-1 text-[11px] text-panel-muted">
+                        Kayıtsız ziyaretçilerin toplam sayfa/istek sayısı
+                      </p>
+                    </Card>
+                    <Card className="p-4">
+                      <p className="mt-1 text-2xl font-semibold tabular-nums text-success">
+                      </p>
+                    </Card>
+                  </div>
+
+                  <div className="grid gap-6 xl:grid-cols-[1.35fr_.65fr]">
+                    <Card className="overflow-hidden">
+                      <div className="border-b border-panel-border px-4 py-3">
+                        <h3 className="text-sm font-semibold text-fg">Ülke Bazlı Pazar Talebi & Reklam Potansiyeli</h3>
+                        <p className="text-xs text-panel-muted">Kayıtsız ziyaretçisi yüksek ülkeler reklam ve yerelleştirme için en yüksek potansiyeli taşır.</p>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                              <th className="px-4 py-2.5">Ülke</th>
+                              <th className="px-4 py-2.5 text-right">Toplam Ziyaretçi IP</th>
+                              <th className="px-4 py-2.5 text-right">Kayıtsız (Potansiyel) IP</th>
+                              <th className="px-4 py-2.5 text-right">Kayıtlı Kullanıcı</th>
+                              <th className="px-4 py-2.5 text-right">Kayıtsız İstek</th>
+                              <th className="px-4 py-2.5 text-right">Dönüşüm</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {report.visitorDemand.byCountryDemand.map((row) => (
+                              <tr key={row.country_code} className="border-b border-panel-border last:border-0">
+                                <td className="px-4 py-2.5">
+                                  <span className="mr-1.5">{countryFlag(row.country_code)}</span>
+                                  <span className="mr-1.5 rounded bg-elev px-1.5 py-0.5 font-mono text-xs text-accent">{row.country_code}</span>
+                                  <span className="text-fg">{row.country_name}</span>
+                                </td>
+                                <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-fg">{row.total_visitor_ips}</td>
+                                <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-warning">{row.unregistered_ips}</td>
+                                <td className="px-4 py-2.5 text-right tabular-nums text-success">{row.registered_users}</td>
+                                <td className="px-4 py-2.5 text-right tabular-nums text-panel-muted">{row.unregistered_requests.toLocaleString("tr-TR")}</td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-fg">%{row.conversion_pct}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </Card>
+
+                    <Card className="overflow-hidden">
+                      <div className="border-b border-panel-border px-4 py-3">
+                        <h3 className="text-sm font-semibold text-fg">Kayıtsız Ziyaretçilerin Gezdiği Sayfalar</h3>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                              <th className="px-4 py-2.5">Sayfa</th>
+                              <th className="px-4 py-2.5 text-right">Kayıtsız IP</th>
+                              <th className="px-4 py-2.5 text-right">Toplam IP</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {report.visitorDemand.topPages.map((pg) => (
+                              <tr key={pg.path} className="border-b border-panel-border last:border-0">
+                                <td className="px-4 py-2 text-right font-semibold tabular-nums text-warning">{pg.unregistered_ips}</td>
+                                <td className="px-4 py-2 text-right tabular-nums text-panel-muted">{pg.visitor_ips}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </Card>
+                  </div>
+
+                  {report.visitorDemand.unregisteredVisitors.length > 0 && (
+                    <Card className="overflow-hidden">
+                      <div className="border-b border-panel-border px-4 py-3">
+                        <h3 className="text-sm font-semibold text-fg">
+                        </h3>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[940px] text-sm">
+                          <thead>
+                            <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                              <th className="px-4 py-2.5">Ziyaretçi IP / İSS</th>
+                              <th className="px-4 py-2.5">Ülke / Şehir</th>
+                              <th className="px-4 py-2.5">Kaynak / Referrer</th>
+                              <th className="px-4 py-2.5">Gezdiği Sayfalar</th>
+                              <th className="px-4 py-2.5 text-right">Sayfa / İstek</th>
+                              <th className="px-4 py-2.5 text-right">Son Görülme</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {report.visitorDemand.unregisteredVisitors.map((v) => (
+                              <tr key={v.ip} className="border-b border-panel-border last:border-0 hover:bg-panel-hover/30">
+                                <td className="px-4 py-2.5">
+                                  <p className="font-mono text-xs font-semibold text-fg">{v.ip}</p>
+                                  {v.isp && <p className="max-w-[200px] truncate text-[11px] text-panel-muted" title={v.isp}>{v.isp}</p>}
+                                </td>
+                                <td className="px-4 py-2.5 text-xs text-fg">
+                                  <span className="mr-1.5">{countryFlag(v.country_code)}</span>
+                                  <span className="mr-1.5 rounded bg-elev px-1.5 py-0.5 font-mono text-accent">{v.country_code}</span>
+                                  {v.city !== "Bilinmiyor" ? `${v.city}, ` : ""}{v.country_name}
+                                  {v.preferred_language && (
+                                    <span className="ml-1.5 rounded bg-panel-bg px-1.5 py-0.5 text-[10px] text-panel-muted">
+                                      {v.preferred_language.toUpperCase()}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-2.5 text-xs">
+                                  {v.referrer_host && <p className="mt-0.5 font-mono text-[11px] text-panel-muted">{v.referrer_host}</p>}
+                                </td>
+                                <td className="px-4 py-2.5">
+                                  <div className="flex flex-wrap gap-1">
+                                      <span key={p} className="rounded bg-elev px-1.5 py-0.5 font-mono text-[11px] text-fg">
+                                        {p}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-fg">
+                                  {v.page_views} sayfa · {v.api_requests} API
+                                </td>
+                                <td className="px-4 py-2.5 text-right text-xs text-panel-muted">
+                                  <DateText value={v.last_seen_at} withTime />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </Card>
+                  )}
+                </section>
+              )}
+
               {report.projectTraffic && report.projectTraffic.length > 0 && (
                 <section className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
