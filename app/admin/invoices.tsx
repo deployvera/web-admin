@@ -35,6 +35,16 @@ export default function AdminInvoices() {
     setSearchParams(params, { preventScrollReset: true });
   };
 
+  const formatSum = (list: AdminInvoice[]) =>
+    ["TRY", "USD", "EUR"]
+      .map((currency) => ({ currency, total: list.filter((row) => row.currency === currency).reduce((total, row) => total + money(row.total), 0) }))
+      .filter((item) => item.total > 0)
+      .map((item) => formatPrice(item.total, lang, item.currency))
+      .join(" · ") || formatPrice(0, lang, "TRY");
+  const liveRows = rows.filter((row) => !row.is_sandbox);
+  const sandboxRows = rows.filter((row) => Boolean(row.is_sandbox));
+  const sum = formatSum(liveRows);
+  const sandboxSum = sandboxRows.length > 0 ? formatSum(sandboxRows) : null;
 
   const cancel = async (row: AdminInvoice) => {
     if (!(await confirmAction(t("ad.cancelInvoiceConfirm", { number: row.number })))) return;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3, CalendarDays, Receipt, Sigma } from "lucide-react";
+import type { AdminOverviewFx, AdminRevenueMonth } from "../api/client";
 import { Card } from "../clientarea/ui";
 import { formatPrice } from "../data/plans";
 import { usePreferences } from "../i18n/context";
@@ -61,7 +62,9 @@ function compact(value: number, lang: string, currency: string) {
   }).format(value);
 }
 
+export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: AdminOverviewFx | null }) {
   const { pick, lang } = usePreferences();
+  const currencies = useMemo(() => [...new Set(rows.map((row) => row.currency))].sort(), [rows]);
   const [currency, setCurrency] = useState(currencies[0] ?? "TRY");
   const [period, setPeriod] = useState<6 | 12>(12);
 
@@ -82,6 +85,29 @@ function compact(value: number, lang: string, currency: string) {
         orders: number(row?.invoice_count),
       };
     });
+
+  const combinedPeriod = useMemo(() => {
+    if (!fx || !fx.usdToTry) return null;
+    const allowedMonths = new Set(monthRange(period).map(monthKey));
+    let totalTry = 0;
+    let totalUsd = 0;
+    for (const row of rows) {
+      if (!allowedMonths.has(monthKey(monthStart(row.month)))) continue;
+      if (row.currency === "TRY") {
+        totalTry += amt;
+        totalUsd += amt / fx.usdToTry;
+      } else if (row.currency === "USD") {
+        totalUsd += amt;
+        totalTry += amt * fx.usdToTry;
+      } else if (row.currency === "EUR") {
+        totalTry += amt * fx.eurToTry;
+        totalUsd += amt * fx.eurToUsd;
+      }
+    }
+    return {
+      totalTry: Math.round(totalTry * 100) / 100,
+      totalUsd: Math.round(totalUsd * 100) / 100,
+    };
 
   const total = series.reduce((sum, point) => sum + point.revenue, 0);
   const orders = series.reduce((sum, point) => sum + point.orders, 0);
@@ -113,6 +139,13 @@ function compact(value: number, lang: string, currency: string) {
             <BarChart3 size={18} className="text-accent" />
             <h2 className="text-sm font-semibold text-fg">{pick(copy.title)}</h2>
           </div>
+          {combinedPeriod && fx && (
+            <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-accent/25 bg-accent/8 px-2.5 py-1 text-xs font-medium text-fg">
+              <span>{pick({ tr: `${period} aylık birleşik toplam`, en: `${period}-month consolidated total`, de: `${period}-Monats-Gesamtumsatz`, fr: `Total consolidé sur ${period} mois`, zh: `${period} 个月合并总收入` })}:</span>
+              <span className="text-accent">{formatPrice(combinedPeriod.totalTry, lang, "TRY")} · {formatPrice(combinedPeriod.totalUsd, lang, "USD")}</span>
+              <span className="text-[11px] text-panel-muted">(1 USD = ₺{fx.usdToTry.toFixed(2)}{fx.source ? ` · ${fx.source.toUpperCase()}` : ""})</span>
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {currencies.map((item) => (

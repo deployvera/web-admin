@@ -24,6 +24,7 @@ const copy = {
     confirm: (n: number) => `${n} kişiye gönderilecek. Bu işlem geri alınamaz. Devam edilsin mi?`, history: "Gönderimler", none: "Henüz gönderim yok.",
     translate: "Diğer dillere çevir", translating: "Çevriliyor…", overwrite: "Dolu dillerin üzerine de yaz", translated: "Makine çevirisi; göndermeden önce gözden geçir.", nothingToTranslate: "Çevrilecek metin ya da boş hedef dil yok.",
     translateErrors: { TRANSLATION_NOT_CONFIGURED: "Çeviri yapılandırılmamış (DEEPL_API_KEY eksik).", TRANSLATION_QUOTA_EXCEEDED: "DeepL çeviri kotası doldu.", TRANSLATION_BUSY: "DeepL şu an çok istek alıyor; biraz sonra tekrar deneyin.", TRANSLATION_FAILED: "Çeviri yapılamadı." } as Record<string, string>,
+    sent: "gönderildi", failed: "başarısız", template: "Ödeme duyurusu taslağını yükle", deleteBtn: "Sil", deleteConfirm: "Bu gönderim kaydı kalıcı olarak silinsin mi?", deleted: "Gönderim kaydı silindi.", unsub: "Her e-postada abonelikten çıkma bağlantısı bulunur; çıkanlar bir daha alıcı olmaz.",
   },
   en: {
     title: "Newsletter", desc: "One message, delivered in each recipient’s own language. Turkish and English are required; recipients of an empty language receive English.",
@@ -34,9 +35,22 @@ const copy = {
     confirm: (n: number) => `This will be sent to ${n} people and cannot be undone. Continue?`, history: "Sends", none: "No sends yet.",
     translate: "Translate to other languages", translating: "Translating…", overwrite: "Also overwrite filled languages", translated: "Machine translation; review before sending.", nothingToTranslate: "No source text or no empty target language to translate.",
     translateErrors: { TRANSLATION_NOT_CONFIGURED: "Translation is not configured (DEEPL_API_KEY missing).", TRANSLATION_QUOTA_EXCEEDED: "DeepL translation quota is used up.", TRANSLATION_BUSY: "DeepL is rate limiting; try again shortly.", TRANSLATION_FAILED: "Translation failed." } as Record<string, string>,
+    sent: "sent", failed: "failed", template: "Load payment announcement draft", deleteBtn: "Delete", deleteConfirm: "Delete this send record permanently?", deleted: "Send record deleted.", unsub: "Every e-mail carries an unsubscribe link; people who unsubscribe are never mailed again.",
   },
 } as const;
 
+const paddleAnnouncement = (): Texts => ({
+  tr: {
+    subject: "DeployVera ödeme altyapısı güncellendi: Artık küresel kart ve Apple/Google Pay destekli",
+    body: "Merhaba,\n\nDeployVera'da ödeme altyapımızı Paddle ile güncelledik. Artık yurt içi ve yurt dışı banka/kredi kartlarının yanı sıra desteklenen bölgelerde Apple Pay ve Google Pay ile de abonelik ve fatura ödemelerinizi tamamlayabilirsiniz.\n\nTüm fiyatlara KDV ve yerel vergiler dahildir; ödemeniz onaylandığında resmi faturanız e-posta ile iletilir ve hizmetiniz otomatik olarak etkinleşir.\n\nTeşekkürler,\nDeployVera ekibi",
+  },
+  en: {
+    subject: "DeployVera billing updated: Global cards, tax-inclusive pricing & instant invoices",
+    body: "Hello,\n\nWe have upgraded DeployVera's billing infrastructure with Paddle. You can now pay for subscriptions and invoices worldwide using credit/debit cards as well as Apple Pay and Google Pay in supported regions.\n\nAll listed prices include applicable taxes (VAT/GST), and as soon as your payment completes, your official invoice PDF is emailed automatically and your service activates immediately.\n\nThank you,\nThe DeployVera team",
+  },
+  de: { subject: "", body: "" },
+  fr: { subject: "", body: "" },
+  zh: { subject: "", body: "" },
 });
 
 export default function AdminNewsletter() {
@@ -111,10 +125,21 @@ export default function AdminNewsletter() {
     await api.adminTestNewsletterCampaign(draftId, active);
     setInfo(c.tested);
   });
+  const act = (id: string, kindOfAction: "stop" | "resume" | "delete") => run(async () => {
+    const promptText = kindOfAction === "stop"
+      ? c.stopConfirm
+      : kindOfAction === "delete"
+        ? c.deleteConfirm
+        : c.resumeConfirm;
+    if (!(await confirmAction(promptText))) return;
     if (kindOfAction === "stop") {
       await ensureReauth(adminActionIntent.newsletterCancel(id));
       await api.adminCancelNewsletterCampaign(id);
       setInfo(c.stopped);
+    } else if (kindOfAction === "delete") {
+      await ensureReauth(adminActionIntent.newsletterDelete(id));
+      await api.adminDeleteNewsletterCampaign(id);
+      setInfo(c.deleted);
     } else {
       await ensureReauth(adminActionIntent.newsletterSend(id));
       await api.adminSendNewsletterCampaign(id);
@@ -136,6 +161,7 @@ export default function AdminNewsletter() {
   return (
     <div className="space-y-6">
       <PageHeader title={c.title} description={c.desc}
+        action={<button type="button" onClick={() => { setTexts(paddleAnnouncement()); setKind("NOTICE"); setActive("tr"); }} className="nv-btn nv-btn-ghost">{c.template}</button>} />
 
       <Card className="space-y-5 p-5 sm:p-6">
         <fieldset>
@@ -202,6 +228,7 @@ export default function AdminNewsletter() {
                   <span>{item.kind} · <strong className="text-fg">{c.status[item.status]}</strong> · {item.sent} {c.sent}{item.failed ? ` · ${item.failed} ${c.failed}` : ""} · {new Date(item.created_at).toLocaleString(lang === "tr" ? "tr-TR" : "en-GB")}</span>
                   {item.status === "SENDING" && <button type="button" disabled={busy} onClick={() => void act(item.id, "stop")} className="rounded-full border border-panel-border px-3 py-1 font-semibold text-fg hover:bg-panel-hover disabled:opacity-50">{c.stop}</button>}
                   {(item.status === "CANCELLED" || (item.status === "SENDING" && !item.running)) && <button type="button" disabled={busy} onClick={() => void act(item.id, "resume")} className="rounded-full bg-brand px-3 py-1 font-semibold text-brand-ink hover:bg-brand-dark disabled:opacity-50">{c.resume}</button>}
+                  {(!item.running || item.status !== "SENDING") && <button type="button" disabled={busy} onClick={() => void act(item.id, "delete")} className="rounded-full border border-red-500/40 px-3 py-1 font-semibold text-red-400 hover:bg-red-500/15 disabled:opacity-50">{c.deleteBtn}</button>}
                 </span>
               </li>
             ))}

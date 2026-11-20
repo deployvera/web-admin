@@ -60,10 +60,10 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   },
   {
     id: "customers",
-    title: { tr: "Müşteriler", en: "Customers", de: "Kunden", fr: "Clients", zh: "客户" },
     items: [
       { to: "/tiramisu/deployments", end: false, label: "ad.deployments", icon: Rocket, keywords: "dağıtım deploy build" },
       { to: "/tiramisu/databases", end: false, label: "svc.databases", icon: Database, keywords: "veritabanı database" },
+      { to: "/tiramisu/domains", end: false, label: "adm.domains.nav", icon: Globe2, keywords: "alan adı domain dns" },
     ],
   },
   {

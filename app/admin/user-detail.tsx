@@ -17,6 +17,7 @@ import { isReauthCancelled, useReauth } from "./use-reauth";
 import { AdminDeploymentBuilds } from "./deployment-builds";
 import { AdminRuntimeLogs } from "./runtime-logs";
 import { safeExternalUrl } from "../lib/safe-external-url";
+import { countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
 
 const PAY_STATUS_KEYS = { SUCCEEDED: "st.succeeded", FAILED: "st.failed", PENDING: "st.pending", CANCELLED: "st.cancelled", REFUNDED: "st.refunded" } as const;
 /** Payment status through the shared st.* labels; unknown codes stay raw. */
@@ -196,11 +197,86 @@ export default function AdminUserDetail() {
       {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection state={state}>
+        {(data: AdminCustomerWorkspace) => <div className="space-y-8">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <Card className="p-5">
+              <UserRound size={19} className="text-accent" />
+              <p className="mt-4 text-xs text-panel-muted">{pick(copy.identity)}</p>
+              <p className="mt-1 font-semibold text-fg">{[data.user.name, data.user.surname].filter(Boolean).join(" ") || "—"}</p>
+              <p className="mt-1 text-xs text-panel-muted">{data.user.status} · {data.user.role}</p>
+                {data.audience?.country_code && (
+                  <span className="inline-flex items-center gap-1 rounded bg-elev px-1.5 py-0.5 text-fg">
+                    <span>{countryFlag(data.audience.country_code)}</span>
+                    <span className="font-mono text-accent">{data.audience.country_code}</span>
+                    {data.audience.city ? <span>· {data.audience.city}</span> : null}
+                  </span>
+                )}
+                {data.audience?.preferred_language && (
+                  <span className="rounded bg-elev px-1.5 py-0.5 text-panel-muted">
+                    {languageBadgeInfo(data.audience.preferred_language).flag} {data.audience.preferred_language.toUpperCase()}
+                  </span>
+                )}
+                {(data.audience?.source || data.audience?.referrer_host) && (
+                )}
+              </div>
+              {(data.audience?.campaign || data.audience?.landing_path || data.audience?.referrer_host) && (
+                <p className="mt-1.5 truncate text-[11px] text-panel-muted">
+                  {data.audience.campaign ? `Detay: ${data.audience.campaign}` : ""}
+                  {data.audience.campaign && data.audience.landing_path ? " · " : ""}
+                  {data.audience.landing_path ? `Giriş: ${data.audience.landing_path}` : ""}
+                </p>
+              )}
+
+          <div className="flex flex-wrap gap-2 border-b border-panel-border pb-3">
+            {([
+              ["projects", `Projeler & Hizmetler (${data.deployments.length + data.services.length})`],
+              ["security", `Giriş, IP Geçmişi & Destek (${(data.audience?.ip_history?.length ?? 0) + data.logins.length})`],
+            ] as const).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTab(key)}
+                className={`adm-btn ${tab === key ? "adm-btn-active" : ""}`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
-          </div>
+          {(tab === "all" || tab === "projects") && (
+            <>
+              <Section title={pick(copy.deployments)} icon={Rocket}>
+                {!data.deployments.length ? <Empty label={pick(copy.empty)} /> : <div className="space-y-3">{data.deployments.map((deployment) => <Card key={deployment.id} className="overflow-hidden"><div className="p-5"><div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><div className="flex items-center gap-2"><p className="font-semibold text-fg">{deployment.name}</p><DeployStatus status={deployment.status} lastError={deployment.last_error} /></div><p className="mt-1 font-mono text-xs text-panel-muted">{deployment.repo_url?.replace(/^https:\/\/[^/]+\//, "") ?? "—"} · {deployment.branch}</p>{deployment.last_error && <p className="mt-2 text-xs text-danger">{deployment.last_error}</p>}</div><div className="flex flex-wrap gap-2">{deploymentSiteUrl(deployment) && <a href={deploymentSiteUrl(deployment)!} target="_blank" rel="noopener noreferrer" className="adm-btn"><ExternalLink size={13} />{pick(copy.site)}</a>}{deploymentRepositoryUrl(deployment) && <a href={deploymentRepositoryUrl(deployment)!} target="_blank" rel="noopener noreferrer" className="adm-btn"><ExternalLink size={13} />{pick(copy.repo)}</a>}</div></div><div className="mt-4 flex flex-wrap gap-2"><button disabled={busy === deployment.id} onClick={() => void deploymentAction(deployment, "deploy")} className="adm-btn"><Rocket size={13} />{pick(copy.deploy)}</button><button disabled={busy === deployment.id} onClick={() => void deploymentAction(deployment, "start")} className="adm-btn"><Play size={13} />{t("dp.start")}</button><button disabled={busy === deployment.id} onClick={() => void deploymentAction(deployment, "stop")} className="adm-btn"><Square size={13} />{t("dp.stop")}</button><button disabled={busy === deployment.id} onClick={() => void deploymentAction(deployment, "restart")} className="adm-btn"><RefreshCw size={13} />{t("dp.restart")}</button><button onClick={() => setOpenLogs((current) => current === deployment.id ? null : deployment.id)} className={`adm-btn ${openLogs === deployment.id ? "adm-btn-active" : ""}`}><Terminal size={13} />{pick(openLogs === deployment.id ? copy.hideLogs : copy.logs)}</button></div></div>{openLogs === deployment.id && <AdminRuntimeLogs deploymentId={deployment.id} />}<AdminDeploymentBuilds deploymentId={deployment.id} /></Card>)}</div>}
+              </Section>
 
+              <Section title={pick(copy.services)} icon={Server}>
+              </Section>
+            </>
+          )}
+
+            <>
+              <Section title={pick(copy.invoices)} icon={FileText}>
+                {!data.invoices.length ? <Empty label={pick(copy.empty)} /> : <Card className="overflow-hidden"><table className="w-full table-fixed text-sm [&_td]:break-words [&_th]:break-words"><thead><tr className="border-b border-panel-border text-left text-xs text-panel-muted"><th className="p-4">#</th><th className="p-4">{pick(copy.date)}</th><th className="p-4">{pick(copy.amount)}</th><th className="p-4">{pick(copy.result)}</th><th className="p-4">{pick(copy.paid)}</th></tr></thead><tbody>{data.invoices.map((invoice) => <tr key={invoice.id} className="border-b border-panel-border last:border-0"><td className="p-4 font-mono text-xs text-fg">{invoice.number}</td><td className="p-4 text-panel-muted"><DateText value={invoice.issued_at} /></td><td className="p-4 font-medium text-fg">{formatPrice(Number(invoice.total), lang, invoice.currency)}</td><td className="p-4"><StatusBadge status={invoice.status} /></td><td className="p-4 text-panel-muted">{invoice.paid_at ? <DateText value={invoice.paid_at} withTime /> : pick(copy.notPaid)}</td></tr>)}</tbody></table></Card>}
+              </Section>
+
+              <div className="grid gap-8 xl:grid-cols-2">
+                <Section title={pick(copy.payments)} icon={Receipt}>{!data.payments.length ? <Empty label={pick(copy.empty)} /> : <Card className="divide-y divide-panel-border">{data.payments.map((payment) => <div key={payment.id} className="flex items-center justify-between gap-4 p-4"><div><p className="text-sm font-medium text-fg">{payment.provider || payment.method}</p><p className="mt-1 text-xs text-panel-muted"><DateText value={payment.paid_at} withTime /> · {payment.provider_ref || "—"}</p></div><div className="text-right"><p className="font-semibold text-fg">{formatPrice(Number(payment.amount), lang, payment.currency)}</p><p className="text-xs text-success">{payStatusLabel(t, payment.status)}</p></div></div>)}</Card>}</Section>
+                <Section title={pick(copy.attempts)} icon={RefreshCw}>{!data.payment_attempts.length ? <Empty label={pick(copy.empty)} /> : <Card className="divide-y divide-panel-border">{data.payment_attempts.map((attempt) => <div key={attempt.id} className="p-4"><div className="flex justify-between gap-3"><p className="text-sm font-medium text-fg">{attempt.provider} · {formatPrice(Number(attempt.amount), lang, attempt.currency)}</p><span className={`text-xs ${attempt.status === "FAILED" ? "text-danger" : attempt.status === "SUCCEEDED" ? "text-success" : "text-warning"}`}>{payStatusLabel(t, attempt.status)}</span></div><p className="mt-1 text-xs text-panel-muted"><DateText value={attempt.created_at} withTime /></p>{attempt.error_message && <p className="mt-2 text-xs text-danger">{attempt.error_message}</p>}</div>)}</Card>}</Section>
+              </div>
+            </>
+          )}
+
+                {!data.audience?.ip_history?.length ? <Empty label={pick(copy.empty)} /> : (
+                  <Card className="overflow-hidden">
+                          </tr>
+                  </Card>
+                )}
+              </Section>
+
+              <div className="grid gap-8 xl:grid-cols-2">
+                <Section title={pick(copy.tickets)} icon={Gift}>{!data.tickets.length ? <Empty label={pick(copy.empty)} /> : <Card className="divide-y divide-panel-border">{data.tickets.map((ticket) => <div key={ticket.id} className="flex items-center justify-between gap-4 p-4"><div><p className="text-sm font-medium text-fg">{ticket.subject}</p><p className="mt-1 text-xs text-panel-muted">{ticket.department} · {ticket.priority} · {ticket.status}</p></div><Link to={`/tiramisu/tickets/${ticket.id}`} className="adm-btn shrink-0">{pick(copy.openTicket)}<ExternalLink size={12} /></Link></div>)}</Card>}</Section>
+              </div>
+          )}
         </div>}
       </AsyncSection>
     </div>

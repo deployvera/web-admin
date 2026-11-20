@@ -21,6 +21,7 @@ const copy = {
 
 export default function AdminOverview() {
   const { t, lang, pick } = usePreferences();
+  const state = useApi(() => api.adminOverview(), []);
 
   };
 

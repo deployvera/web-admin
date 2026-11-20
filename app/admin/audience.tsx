@@ -1,7 +1,9 @@
+import { Activity, Globe2, Languages, MapPin, Network, Radio, Share2, Users } from "lucide-react";
 import { api, type AdminAudienceReport } from "../api/client";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton, StatusBadge } from "../clientarea/ui";
+import { AudienceWorldMap, countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
 
 export default function AdminAudience() {
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
@@ -74,6 +76,31 @@ export default function AdminAudience() {
                 </Card>
               </div>
 
+
+              {report.byLanguage && report.byLanguage.length > 0 && (
+                <section className="space-y-3">
+                  <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                  </h2>
+                  <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+                    {report.byLanguage.map((item) => {
+                      const info = languageBadgeInfo(item.language);
+                      return (
+                        <Card key={item.language} className="flex items-center justify-between gap-3 p-4">
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-xl leading-none">{info.flag}</span>
+                            <div>
+                              <p className="text-sm font-semibold text-fg">{info.label}</p>
+                              <p className="text-xs text-panel-muted">{item.verified} doğrulanmış</p>
+                            </div>
+                          </div>
+                          <span className="text-lg font-semibold text-fg tabular-nums">{item.users}</span>
+                        </Card>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
               <div className="grid gap-6 xl:grid-cols-2">
                 <section className="space-y-3">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
@@ -97,6 +124,7 @@ export default function AdminAudience() {
                           {report.byCountry.map((row) => (
                             <tr key={row.country_code} className="border-b border-panel-border last:border-0">
                               <td className="px-4 py-2.5">
+                                <span className="mr-2 text-base leading-none">{countryFlag(row.country_code)}</span>
                                 <span className="mr-2 rounded bg-elev px-1.5 py-0.5 font-mono text-xs text-accent">{row.country_code}</span>
                                 <span className="text-fg">{row.country_name}</span>
                               </td>
@@ -134,6 +162,7 @@ export default function AdminAudience() {
                           {report.byCity.map((row) => (
                             <tr key={`${row.country_code}:${row.city}`} className="border-b border-panel-border last:border-0">
                               <td className="px-4 py-2.5 text-fg">{row.city}</td>
+                              <td className="px-4 py-2.5 text-xs text-panel-muted">{countryFlag(row.country_code)} {row.country_code} · {row.country_name}</td>
                               <td className="px-4 py-2.5 text-right tabular-nums text-fg">{row.users}</td>
                               <td className="px-4 py-2.5 text-right tabular-nums text-success">{row.active_services}</td>
                               <td className="px-4 py-2.5 text-right tabular-nums text-panel-muted">{row.requests}</td>
@@ -209,8 +238,14 @@ export default function AdminAudience() {
                             </td>
                             <td className="px-4 py-3"><StatusBadge status={u.status} /></td>
                             <td className="px-4 py-3 text-xs text-fg">
+                              <span className="mr-1.5 text-sm">{countryFlag(u.country_code)}</span>
                               <span className="mr-1.5 rounded bg-elev px-1.5 py-0.5 font-mono text-accent">{u.country_code}</span>
                               {u.city !== "Bilinmiyor" ? `${u.city}, ` : ""}{u.country_name}
+                              {u.preferred_language && u.preferred_language !== "unknown" && (
+                                <span className="ml-1.5 rounded bg-panel-bg px-1.5 py-0.5 text-[10px] text-panel-muted">
+                                  {languageBadgeInfo(u.preferred_language).flag} {u.preferred_language.toUpperCase()}
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-3">
                               <p className="font-mono text-xs text-fg">{u.ip || "—"}</p>
@@ -218,6 +253,7 @@ export default function AdminAudience() {
                             </td>
                             <td className="px-4 py-3 text-xs text-panel-muted">
                               {(u.referrer_host || u.landing_path) && (
+                                <p className="mt-1 max-w-[220px] truncate font-mono text-[11px]">{u.referrer_host || u.landing_path}</p>
                               )}
                             </td>
                             <td className="px-4 py-3 text-xs text-panel-muted">
@@ -269,6 +305,7 @@ export default function AdminAudience() {
                                 {req.isp && <p className="max-w-[180px] truncate text-[11px] text-panel-muted" title={req.isp}>{req.isp}</p>}
                               </td>
                               <td className="px-4 py-2.5 text-xs text-fg">
+                                <span className="mr-1">{countryFlag(req.country_code)}</span>
                                 <span className="mr-1 font-mono text-accent">{req.country_code}</span>
                                 {req.city !== "Bilinmiyor" ? `${req.city}, ` : ""}{req.country_name}
                               </td>
