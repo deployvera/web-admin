@@ -7,6 +7,7 @@ import { AudienceWorldMap, countryFlag, languageBadgeInfo, SourceBadge } from ".
 
 export default function AdminAudience() {
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
+  const [expandedProject, setExpandedProject] = useState<string | null>(null);
 
   const title = pick({
     tr: "Ziyaretçi coğrafyası, kaynak ve trafik",
@@ -63,6 +64,10 @@ export default function AdminAudience() {
                   <p className="mt-3 text-2xl font-semibold text-fg tabular-nums">
                     {s.uniqueCountries} <span className="text-sm font-normal text-panel-muted">ülke · {s.uniqueCities} şehir</span>
                   </p>
+                  <p className="mt-1 text-xs text-panel-muted">
+                    Aktif hizmet: {s.activeServices}
+                    {s.unknownCountryUsers ? ` · Konumu çözülüyor: ${s.unknownCountryUsers}` : ` · ${s.totalUsers}/${s.totalUsers} konum eşleşti`}
+                  </p>
                 </Card>
                 <Card className="p-5">
                   <Network size={18} className="text-accent" />
@@ -76,6 +81,135 @@ export default function AdminAudience() {
                 </Card>
               </div>
 
+
+              {report.projectTraffic && report.projectTraffic.length > 0 && (
+                <section className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                      <Activity size={17} className="text-accent" /> Proje bazlı trafik ve ziyaretçi istekleri (Son {report.days} gün)
+                    </h2>
+                    <span className="text-xs text-panel-muted">
+                      Traefik edge erişim kayıtlarından her müşteri projesine gelen gerçek HTTP istekleri, ülkeler ve IP adresleri
+                    </span>
+                  </div>
+                  <Card className="overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[940px] text-sm">
+                        <thead>
+                          <tr className="border-b border-panel-border text-left text-[11px] uppercase tracking-[0.1em] text-panel-muted">
+                            <th className="px-4 py-3">Proje / Domain</th>
+                            <th className="px-4 py-3">Müşteri</th>
+                            <th className="px-4 py-3 text-right">Toplam İstek</th>
+                            <th className="px-4 py-3 text-right">Benzersiz IP</th>
+                            <th className="px-4 py-3 text-right">2xx / 4xx / 5xx</th>
+                            <th className="px-4 py-3">En Çok İstek Gelen Ülkeler</th>
+                            <th className="px-4 py-3 text-right">Son İstek</th>
+                            <th className="px-4 py-3 text-right">Detay</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {report.projectTraffic.map((proj) => {
+                            const isOpen = expandedProject === proj.deployment_id;
+                            return (
+                              <>
+                                <tr key={proj.deployment_id} className="border-b border-panel-border last:border-0 hover:bg-panel-hover/30">
+                                  <td className="px-4 py-3">
+                                    <div className="flex items-center gap-2">
+                                      <Link to={`/tiramisu/deployments/${proj.deployment_id}`} className="font-semibold text-fg hover:text-accent">
+                                        {proj.project_name}
+                                      </Link>
+                                      <StatusBadge status={proj.status} />
+                                    </div>
+                                    <p className="mt-0.5 font-mono text-xs text-panel-muted">
+                                      {proj.custom_domain || proj.domain || proj.coolify_app_uuid}
+                                    </p>
+                                  </td>
+                                  <td className="px-4 py-3 text-xs">
+                                    <Link to={`/tiramisu/users/${proj.user_id}`} className="text-fg hover:text-accent">
+                                      {proj.user_email}
+                                    </Link>
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-fg">
+                                    {proj.total_requests.toLocaleString("tr-TR")}
+                                  </td>
+                                  <td className="px-4 py-3 text-right tabular-nums text-panel-muted">
+                                    {proj.unique_ips.toLocaleString("tr-TR")}
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                                    <span className="text-success">{proj.status_2xx}</span>
+                                    {" / "}
+                                    <span className="text-warning">{proj.status_4xx}</span>
+                                    {" / "}
+                                    <span className={proj.status_5xx > 0 ? "text-danger font-semibold" : "text-panel-muted"}>{proj.status_5xx}</span>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    {proj.top_countries.length === 0 ? (
+                                      <span className="text-xs text-panel-muted">—</span>
+                                    ) : (
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {proj.top_countries.slice(0, 4).map((c) => (
+                                          <span key={c.country_code} className="inline-flex items-center gap-1 rounded bg-elev px-2 py-0.5 text-xs text-fg">
+                                            <span>{countryFlag(c.country_code)}</span>
+                                            <span className="font-mono text-accent">{c.country_code}</span>
+                                            <span className="tabular-nums text-panel-muted">({c.requests})</span>
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3 text-right text-xs text-panel-muted">
+                                    {proj.last_request_at ? <DateText value={proj.last_request_at} withTime /> : "—"}
+                                  </td>
+                                  <td className="px-4 py-3 text-right">
+                                    {proj.top_visitors.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setExpandedProject(isOpen ? null : proj.deployment_id)}
+                                        className="adm-btn text-xs"
+                                      >
+                                        {isOpen ? "Gizle" : `IP'ler (${proj.top_visitors.length})`}
+                                      </button>
+                                    )}
+                                  </td>
+                                </tr>
+                                {isOpen && proj.top_visitors.length > 0 && (
+                                  <tr key={`${proj.deployment_id}:visitors`} className="border-b border-panel-border bg-panel-bg/60">
+                                    <td colSpan={8} className="p-4">
+                                      <p className="mb-2 text-xs font-semibold text-fg">
+                                        {proj.project_name} — En çok istek gönderen ziyaretçi IP adresleri ve konumları
+                                      </p>
+                                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                                        {proj.top_visitors.map((v) => (
+                                          <div key={v.ip} className="rounded-xl border border-panel-border bg-panel-surface p-3 text-xs">
+                                            <div className="flex items-center justify-between gap-2">
+                                              <span className="font-mono font-semibold text-fg">{v.ip}</span>
+                                              <span className="rounded bg-elev px-2 py-0.5 font-semibold tabular-nums text-accent">
+                                                {v.requests} istek
+                                              </span>
+                                            </div>
+                                            <p className="mt-1 text-fg">
+                                              {countryFlag(v.country_code)} {v.country_code} · {v.city !== "Bilinmiyor" ? `${v.city}, ` : ""}{v.country_name}
+                                            </p>
+                                            {v.isp && <p className="mt-0.5 truncate text-[11px] text-panel-muted" title={v.isp}>{v.isp}</p>}
+                                            <p className="mt-1 flex items-center justify-between text-[11px] text-panel-muted">
+                                              <span>2xx: {v.status_2xx} · 4xx: {v.status_4xx} · 5xx: {v.status_5xx}</span>
+                                              {v.last_seen_at && <DateText value={v.last_seen_at} withTime />}
+                                            </p>
+                                          </div>
+                                        ))}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
+                              </>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </Card>
+                </section>
+              )}
 
               {report.byLanguage && report.byLanguage.length > 0 && (
                 <section className="space-y-3">

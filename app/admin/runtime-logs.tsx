@@ -32,6 +32,8 @@ function unwrapLogs(value: { logs?: string } | string) {
 export function AdminRuntimeLogs({ deploymentId }: { deploymentId: string }) {
   const { pick, lang } = usePreferences();
   const state = useApi(async () => {
+    const result = await api.adminDeploymentLogs(deploymentId, 500);
+    return unwrapLogs(result.logs);
 
   // Açık terminal gerçek zamanlı operasyon görünümü olarak kullanılır.
   // Arka plan sekmesinde usePolling otomatik olarak istek göndermeyi keser.

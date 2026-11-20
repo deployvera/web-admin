@@ -266,9 +266,76 @@ export default function AdminUserDetail() {
             </>
           )}
 
+              <Section title="Geçmiş IP, bağlantı kaynakları ve ortak IP tespiti" icon={KeyRound}>
                 {!data.audience?.ip_history?.length ? <Empty label={pick(copy.empty)} /> : (
                   <Card className="overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full min-w-[780px] text-sm">
+                        <thead>
+                          <tr className="border-b border-panel-border text-left text-xs text-panel-muted">
+                            <th className="p-3.5">IP & Kaynak</th>
+                            <th className="p-3.5">Konum</th>
+                            <th className="p-3.5">İSS & Cihaz</th>
+                            <th className="p-3.5">Ortak Hesaplar</th>
+                            <th className="p-3.5 text-right">Görülme</th>
+                            <th className="p-3.5 text-right">İlk / Son Erişim</th>
                           </tr>
+                        </thead>
+                        <tbody>
+                          {data.audience.ip_history.map((item) => (
+                            <tr key={item.ip} className="border-b border-panel-border last:border-0">
+                              <td className="p-3.5">
+                                <p className="font-mono text-xs font-semibold text-fg">{item.ip}</p>
+                                {item.sources && item.sources.length > 0 && (
+                                  <div className="mt-1 flex flex-wrap gap-1">
+                                    {item.sources.map((src) => (
+                                      <span key={src} className="rounded bg-elev px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                                        {src}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="p-3.5 text-xs text-fg">
+                                {item.country_code ? <span className="mr-1.5">{countryFlag(item.country_code)}</span> : null}
+                                {[item.city, item.country_name].filter(Boolean).join(", ") || item.country_code || "—"}
+                              </td>
+                              <td className="p-3.5 text-xs text-panel-muted">
+                                <p>{item.isp || "—"}</p>
+                                {item.last_user_agent && (
+                                  <p className="mt-0.5 max-w-[240px] truncate text-[11px] text-panel-muted/80" title={item.last_user_agent}>
+                                    {item.last_user_agent}
+                                  </p>
+                                )}
+                              </td>
+                              <td className="p-3.5 text-xs">
+                                {item.shared_accounts && item.shared_accounts.length > 0 ? (
+                                  <div className="flex flex-col gap-1">
+                                    {item.shared_accounts.map((acc) => (
+                                      <Link
+                                        key={acc.user_id}
+                                        to={`/tiramisu/users/${acc.user_id}`}
+                                        className="inline-flex items-center gap-1.5 text-warning hover:underline"
+                                      >
+                                        <span>⚠️ {acc.email}</span>
+                                        <span className="rounded bg-warning/15 px-1 py-0.2 text-[10px]">{acc.status}</span>
+                                      </Link>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-panel-muted">Yok</span>
+                                )}
+                              </td>
+                              <td className="p-3.5 text-right text-xs tabular-nums text-fg font-medium">{item.seen_count}</td>
+                              <td className="p-3.5 text-right text-xs text-panel-muted">
+                                <div>Son: <DateText value={item.last_seen_at} withTime /></div>
+                                <div className="text-[11px] opacity-75">İlk: <DateText value={item.first_seen_at} withTime /></div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </Card>
                 )}
               </Section>
