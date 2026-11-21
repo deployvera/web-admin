@@ -8,6 +8,7 @@ import {
 import {
   adminActionIntent, api, type AdminCustomerWorkspace, type AdminDeployment, type AdminService,
 } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
@@ -152,6 +153,7 @@ export default function AdminUserDetail() {
   const [openLogs, setOpenLogs] = useState<string | null>(null);
 
   const state = useApi(() => api.adminUserWorkspace(id ?? ""), [id]);
+  usePolling(() => void state.refresh(), 30_000);
 
   const paidTotals = useMemo(() => {
     const totals = new Map<string, number>();

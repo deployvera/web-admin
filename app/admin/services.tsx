@@ -2,6 +2,7 @@ import { confirmAction } from "../components/confirmation-dialog";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminService } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
@@ -38,6 +39,7 @@ export default function AdminServices() {
     () => api.adminServices(filter ?? undefined).then((r) => r.services.filter((service) => service.status !== "TERMINATED")),
     [filter],
   );
+  usePolling(() => void state.refresh(), 30_000);
 
   const chooseFilter = (next: (typeof FILTERS)[number]) => {
     const params = new URLSearchParams(searchParams);

@@ -26,6 +26,7 @@ export default function ResourceUsage() {
   const {t,lang}=usePreferences();
   const [range,setRange]=useState("24h"),[customer,setCustomer]=useState(""),[project,setProject]=useState("");
   const state=useApi(()=>api.adminResourceUsage(range).then(r=>r.report),[range]);
+  usePolling(()=>void state.refresh(),30_000,Boolean(state.data));
   const number=(v:number|null|undefined,suffix="")=>v==null?t("ru.noData"):`${v.toLocaleString(lang,{maximumFractionDigits:1})}${suffix}`;
   return <div className="space-y-6">
     <PageHeader title={t("ru.title")} description={t("ru.lead")} action={<RefreshButton onRefresh={()=>void state.reload()} lastLoadedAt={state.lastLoadedAt}/>}/>

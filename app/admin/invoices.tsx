@@ -2,6 +2,7 @@ import { confirmAction, promptAction, notifyAction } from "../components/confirm
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminInvoice } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
@@ -27,6 +28,7 @@ export default function AdminInvoices() {
     () => api.adminInvoices(filter === "OVERDUE" ? "UNPAID" : filter ?? undefined).then((r) => r.invoices),
     [filter],
   );
+  usePolling(() => void state.refresh(), 30_000);
 
   const chooseFilter = (next: (typeof FILTERS)[number]) => {
     const params = new URLSearchParams(searchParams);

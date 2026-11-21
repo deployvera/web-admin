@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { Database, Search } from "lucide-react";
 import { api } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, MetricCard, PageHeader, RefreshButton, StatusBadge } from "../clientarea/ui";
@@ -25,6 +26,7 @@ export default function AdminDatabases() {
   const [search, setSearch] = useState("");
   const [engine, setEngine] = useState("");
   const state = useApi(() => api.adminDatabases(), []);
+  usePolling(() => void state.refresh(), 30_000);
   const needle = search.trim().toLocaleLowerCase();
   const filtered = (state.data?.databases ?? []).filter((row) => (!engine || row.engine === engine)
     && (!needle || [row.name, row.user_email, row.deployment_name, row.service_label, row.engine]

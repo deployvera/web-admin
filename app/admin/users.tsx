@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { adminActionIntent, api, type AdminUser } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
@@ -230,6 +231,7 @@ export default function AdminUsers() {
   }, [search]);
 
   const state = useApi(() => api.adminUsers(query || undefined, scope).then((r) => r.users), [query, scope]);
+  usePolling(() => void state.refresh(), 30_000);
   const pilotState = useApi(() => internalMode ? Promise.resolve({ pilot: { claimed: 0, remaining: 0 } }) : api.adminDesignPartnerPilots(), []);
   const plansState = useApi(() => internalMode ? Promise.resolve([]) : api.adminPlans().then((r) => r.plans.filter((plan) => plan.active)), []);
 

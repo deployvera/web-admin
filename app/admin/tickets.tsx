@@ -1,3 +1,4 @@
+import { useApi, usePolling } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import {
@@ -12,6 +13,7 @@ const badgeStatus = (status: ApiTicket["status"]) =>
 export default function AdminTickets() {
   const state = useApi(
   );
+  usePolling(() => void state.refresh(), 30_000);
   return (
       <PageHeader
         title={t("ad.tickets")}

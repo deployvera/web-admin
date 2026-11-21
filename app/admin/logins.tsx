@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, LogIn, XCircle } from "lucide-react";
 import { api, type AdminLoginEvent } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { Card, PageHeader, AsyncSection, EmptyState, RefreshButton } from "../clientarea/ui";
@@ -9,6 +10,7 @@ export default function AdminLogins() {
   const { t } = usePreferences();
   const [successOnly, setSuccessOnly] = useState(false);
   const state = useApi(() => api.adminLogins(successOnly).then((r) => r.logins), [successOnly]);
+  usePolling(() => void state.refresh(), 30_000);
 
   return (
     <div className="space-y-8">

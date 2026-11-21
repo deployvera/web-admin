@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Activity, Clock3, RefreshCw, TriangleAlert, Users } from "lucide-react";
 import { api, type ProductJourneyReport, type ProductJourneyStep } from "../api/client";
+import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
@@ -32,6 +33,7 @@ const elapsed = (minutes: number) => minutes < 60
 export default function ProductJourney() {
   const { pick } = usePreferences();
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
+  usePolling(() => void state.refresh(), 30_000);
   const copy = {
     lead: pick({ tr: "Kullanıcının nerede ilerlediğini, ne kadar vakit harcadığını ve hangi aşamada kaldığını gösterir.", en: "See how far users progress, how long steps take, and where they stop.", de: "Zeigt Fortschritt, Dauer und Abbruchpunkte.", fr: "Affiche la progression, la durée et les points de blocage.", zh: "查看用户进度、耗时和停留步骤。" }),
   };
