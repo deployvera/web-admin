@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, Send } from "lucide-react";
+import { api, type ApiTicket, type ApiTicketAttachment, type TicketStatus } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { useApi } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
