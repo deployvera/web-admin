@@ -5,6 +5,7 @@ import { api, type ApiTicket, type ApiTicketAttachment, type TicketStatus } from
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { useApi } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
+import { formatTicketNumber } from "../lib/ticket-number";
 import { DateText } from "../components/datetime";
 import { Card, StatusBadge, AsyncSection } from "../clientarea/ui";
 import { AttachmentList } from "../clientarea/support/ticket-attachments";
@@ -74,6 +75,7 @@ export default function AdminTicketDetail() {
                   <StatusBadge status={badgeStatus(ticket.status)} />
                 </div>
                 <p className="mt-2 text-sm text-panel-muted">
+                  {formatTicketNumber(ticket)} ·{" "}
                   {ticket.user_name || t("tk.customer")} · {ticket.department}{" "}
                   · {ticket.priority}
                 </p>
