@@ -19,6 +19,7 @@ import { AdminDeploymentBuilds } from "./deployment-builds";
 import { AdminRuntimeLogs } from "./runtime-logs";
 import { safeExternalUrl } from "../lib/safe-external-url";
 import { countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
+import { UserIpAudit } from "./user-ip-audit";
 
 const PAY_STATUS_KEYS = { SUCCEEDED: "st.succeeded", FAILED: "st.failed", PENDING: "st.pending", CANCELLED: "st.cancelled", REFUNDED: "st.refunded" } as const;
 /** Payment status through the shared st.* labels; unknown codes stay raw. */
@@ -151,6 +152,7 @@ export default function AdminUserDetail() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
   const [openLogs, setOpenLogs] = useState<string | null>(null);
+  const [tab, setTab] = useState<"all" | "projects" | "billing" | "security" | "ip">("all");
 
   const state = useApi(() => api.adminUserWorkspace(id ?? ""), [id]);
   usePolling(() => void state.refresh(), 30_000);
@@ -233,6 +235,7 @@ export default function AdminUserDetail() {
             {([
               ["projects", `Projeler & Hizmetler (${data.deployments.length + data.services.length})`],
               ["security", `Giriş, IP Geçmişi & Destek (${(data.audience?.ip_history?.length ?? 0) + data.logins.length})`],
+              ["ip", pick({ tr: "IP Geçmişi", en: "IP history", de: "IP-Verlauf", fr: "Historique des IP", zh: "IP历史" })],
             ] as const).map(([key, label]) => (
               <button
                 key={key}
@@ -244,6 +247,8 @@ export default function AdminUserDetail() {
               </button>
             ))}
           </div>
+
+          {tab === "ip" && id && <UserIpAudit userId={id} />}
 
           {(tab === "all" || tab === "projects") && (
             <>
