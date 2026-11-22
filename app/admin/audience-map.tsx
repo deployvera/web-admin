@@ -1,4 +1,7 @@
 import { Card } from "../clientarea/ui";
+import { usePreferences } from "../i18n/context";
+import type { AdminAudienceReport } from "../api/client";
+import { AudienceDetailPanel, MAP_COPY, type PanelTarget } from "./audience-city-panel";
 
 /** ISO-2 ülke kodunu Unicode bayrak emojisine dönüştürür (ör. "TR" -> "🇹🇷"). */
 export function countryFlag(code: string | null | undefined): string {
@@ -167,9 +170,21 @@ type CountryStat = {
 
 }
 
+export function AudienceWorldMap({ countries, cities = [], days = 30 }: { countries: CountryStat[]; cities?: CityStat[]; days?: number }) {
+  const { pick } = usePreferences();
   const world = useWorldMap();
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const [panel, setPanel] = useState<PanelTarget | null>(null);
 
+
+  const openCity = (code: string, city: string) => setPanel({ kind: "city", code, city });
+  const focusTarget = (t: PanelTarget) => {
+    if (t.kind === "city") {
+    }
+  };
+  const zoomIntoCluster = (cl: Cluster) => {
+    const v = viewRef.current;
+  };
 
 
   return (

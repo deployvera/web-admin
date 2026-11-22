@@ -27,3 +27,9 @@ export function zoomAt(v: MapView, factor: number, px: number, py: number, w: nu
 }
 
 export const panBy = (v: MapView, dx: number, dy: number, w: number, h: number): MapView => clampView({ ...v, tx: v.tx + dx, ty: v.ty + dy }, w, h);
+
+/** Dünya noktası (zoom'suz viewBox koordinatı) ekranın ortasına gelecek şekilde ölçeği k yapar. */
+export function centerOn(wx: number, wy: number, k: number, w: number, h: number): MapView {
+  const kk = clamp(k, MIN_ZOOM, MAX_ZOOM);
+  return clampView({ k: kk, tx: w / 2 - wx * kk, ty: h / 2 - wy * kk }, w, h);
+}

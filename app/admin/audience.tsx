@@ -82,6 +82,7 @@ export default function AdminAudience() {
                 </Card>
               </div>
 
+              <AudienceWorldMap countries={report.byCountry} cities={report.byCity} days={report.days} />
 
               {report.visitorDemand && (
                 <section className="space-y-4">
