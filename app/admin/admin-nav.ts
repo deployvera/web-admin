@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Route as RouteIcon,
   Users,
+  MousePointerClick,
 } from "lucide-react";
 import type { TranslationKey } from "../i18n/translations";
 
