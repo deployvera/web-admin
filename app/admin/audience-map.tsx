@@ -165,11 +165,11 @@ type CountryStat = {
 
 
 
+}
 
   const world = useWorldMap();
-  const [selectedCode, setSelectedCode] = useState<string | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
-    }
 
 
   return (
