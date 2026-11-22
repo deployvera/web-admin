@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
+import { Copy, Mail, UserCheck } from "lucide-react";
 import { api } from "../api/client";
 import { useApi } from "../api/use-api";
 import { DateText } from "../components/datetime";
@@ -10,6 +11,7 @@ import {
   ACTIVE_WINDOWS, activeCopy, buildEmailDraft, countryOptions, filterCustomers,
   type ActiveCustomer, type ActiveCustomersResponse, type ActiveWindow,
 } from "./active-customers";
+import { copyDraftText, isUsableEmail, mailtoHref } from "./active-customers-mailto";
 
 export default function AdminActiveCustomers() {
   const { lang } = usePreferences();
@@ -20,6 +22,7 @@ export default function AdminActiveCustomers() {
   const state = useApi(() => api.adminActiveCustomers(days, includePaid), [days, includePaid]);
 
   async function copyDraft(row: ActiveCustomer, code: string | null) {
+    const text = copyDraftText(row.email, buildEmailDraft(row, code));
     try {
       await navigator.clipboard.writeText(text);
       setNotice(c.copied);
@@ -55,6 +58,20 @@ function List({ data, c, days, setDays, includePaid, setIncludePaid, notice, cop
   const [query, setQuery] = useState("");
   const [country, setCountry] = useState("");
   const rows = useMemo(() => filterCustomers(data.customers, query, country), [data.customers, query, country]);
+  // Tam adres yalnız admin kilidi açıkken gelir; maskeli adreste bağlantı yerine kilit ipucu gösterilir.
+  const mailButton = (row: ActiveCustomer) => {
+    if (!isUsableEmail(row.email)) {
+      return (
+        <span className="flex items-center gap-2">
+          <span className="adm-btn pointer-events-none opacity-50" aria-disabled="true" title={c.mailLocked}><Mail size={14} aria-hidden /> {c.mailOpen}</span>
+          <span className="text-[11px]">{c.mailLocked}</span>
+        </span>
+      );
+    }
+    const href = mailtoHref(row.email, buildEmailDraft(row, data.offer.discountCode));
+    if (!href) return null; // Gövde sınırı aşıldı: yalnız panoya kopyala kalır.
+    return <a className="adm-btn" href={href}><Mail size={14} aria-hidden /> {c.mailOpen}</a>;
+  };
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -111,6 +128,7 @@ function List({ data, c, days, setDays, includePaid, setIncludePaid, notice, cop
                 </span>
                 <span className="flex gap-2">
                   <button type="button" className="adm-btn" onClick={() => void copyDraft(row, data.offer.discountCode)}><Copy size={14} aria-hidden /> {c.copyDraft}</button>
+                  {mailButton(row)}
                   <Link className="adm-btn" to={`/tiramisu/users/${row.userId}`}>{c.goUser}</Link>
                 </span>
               </div>

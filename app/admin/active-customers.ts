@@ -45,6 +45,8 @@ const TEXT = {
   copyDraft: l("E-posta taslağı kopyala", "Copy email draft", "E-Mail-Entwurf kopieren", "Copier le brouillon", "复制邮件草稿"),
   copied: l("Taslak panoya kopyalandı.", "Draft copied to clipboard.", "Entwurf kopiert.", "Brouillon copié.", "草稿已复制。"),
   copyFailed: l("Panoya kopyalanamadı.", "Could not copy.", "Kopieren fehlgeschlagen.", "Copie impossible.", "复制失败。"),
+  mailOpen: l("Mail'de aç", "Open in Mail", "In Mail öffnen", "Ouvrir dans Mail", "在邮件中打开"),
+  mailLocked: l("Admin kilidini aç", "Unlock admin", "Admin entsperren", "Déverrouiller l’admin", "解锁管理员"),
   goUser: l("Kullanıcıya git", "Open user", "Zum Nutzer", "Voir l’utilisateur", "查看用户"),
   privacy: l(
     "Kişisel veri içerir: her görüntüleme denetim kaydına yazılır. Dışa aktarım ve toplu gönderim yoktur.",
