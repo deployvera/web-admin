@@ -89,3 +89,25 @@ export const pendingCopy = {
   onlyPending: { tr: "Yalnız yanıt bekleyenler", en: "Awaiting reply only", de: "Nur wartende", fr: "En attente uniquement", zh: "仅待回复" },
   showAll: { tr: "Tüm talepleri göster", en: "Show all tickets", de: "Alle Tickets anzeigen", fr: "Afficher tous les tickets", zh: "显示全部工单" },
 };
+
+/** MCP (yapay zekâ) geri bildirimi: `source = MCP` olan talepler, db/179. */
+export const isMcpFeedback = (ticket: Pick<ApiTicket, "source">) => ticket.source === "MCP";
+
+export const mcpFeedbackCopy = {
+  filterOn: { tr: "Yalnız MCP geri bildirimi", en: "MCP feedback only", de: "Nur MCP-Feedback", fr: "Retours MCP uniquement", zh: "仅 MCP 反馈" },
+  filterOff: { tr: "MCP filtresini kaldır", en: "Clear MCP filter", de: "MCP-Filter entfernen", fr: "Retirer le filtre MCP", zh: "清除 MCP 筛选" },
+  tag: { tr: "MCP geri bildirimi", en: "MCP feedback", de: "MCP-Feedback", fr: "Retour MCP", zh: "MCP 反馈" },
+  kinds: {
+    bug: { tr: "Hata", en: "Bug", de: "Fehler", fr: "Bogue", zh: "缺陷" },
+    friction: { tr: "Sürtünme", en: "Friction", de: "Reibung", fr: "Friction", zh: "使用阻力" },
+    suggestion: { tr: "Öneri", en: "Suggestion", de: "Vorschlag", fr: "Suggestion", zh: "建议" },
+    docs_gap: { tr: "Doküman eksiği", en: "Docs gap", de: "Doku-Lücke", fr: "Doc manquante", zh: "文档缺失" },
+    feature_request: { tr: "Özellik isteği", en: "Feature request", de: "Funktionswunsch", fr: "Demande de fonction", zh: "功能请求" },
+    praise: { tr: "Memnuniyet", en: "Praise", de: "Lob", fr: "Compliment", zh: "好评" },
+  },
+  severities: {
+    low: { tr: "Düşük", en: "Low", de: "Niedrig", fr: "Faible", zh: "低" },
+    medium: { tr: "Orta", en: "Medium", de: "Mittel", fr: "Moyen", zh: "中" },
+    high: { tr: "Yüksek", en: "High", de: "Hoch", fr: "Élevée", zh: "高" },
+  },
+} as const;

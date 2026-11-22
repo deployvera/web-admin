@@ -12,7 +12,9 @@ import {
 } from "../clientarea/ui";
 import {
   PENDING_TICKET_STATUS,
+  isMcpFeedback,
   isPendingTicket,
+  mcpFeedbackCopy,
   sortPendingFirst,
 } from "./pending-tickets";
 
@@ -20,6 +22,8 @@ const badgeStatus = (status: ApiTicket["status"]) =>
 
 export default function AdminTickets() {
   const { t, pick } = usePreferences();
+    const search = new URLSearchParams();
+  };
   const state = useApi(
     [onlyPending],
   );
