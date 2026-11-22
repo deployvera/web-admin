@@ -6,6 +6,8 @@ import { usePreferences } from "../i18n/context";
 import { LanguageSelect, ThemeToggle } from "../components/preference-controls";
 import { CommandPalette } from "./command-palette";
 import { pendingCopy, usePendingTickets } from "./pending-tickets";
+import { abuseCopy } from "./abuse-signals";
+import { usePendingAbuse } from "./pending-abuse";
 
 const COLLAPSE_KEY = "deployvera_admin_sidebar";
 
@@ -133,6 +135,7 @@ export function AdminShell({
   onLock: () => void;
   children: React.ReactNode;
 }) {
+  const { t, pick, lang } = usePreferences();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -140,6 +143,7 @@ export function AdminShell({
   const menuButton = useRef<HTMLButtonElement>(null);
   const navigation = visibleAdminNav(internalMode);
   const pending = usePendingTickets();
+  const abuse = usePendingAbuse();
   const current = findAdminNav(location.pathname);
   const isDetail = current ? location.pathname.replace(/\/+$/, "") !== current.item.to : false;
 
@@ -219,6 +223,8 @@ export function AdminShell({
             <div key={group.id} className="adm-nav-group" role="group" aria-label={pick(group.title)}>
                 const Icon = item.icon;
                 const text = navLabel(item, t, pick);
+                const badgeSource = item.badge === "abuseQuarantine" ? abuse : item.badge === "pendingTickets" ? pending : null;
+                const badgeCount = badgeSource?.count ?? 0;
                 return (
                   <NavLink
                     key={item.to}
@@ -230,6 +236,7 @@ export function AdminShell({
                     <Icon size={16} aria-hidden="true" />
                     <span className="adm-nav-text">{text}</span>
                     {badgeCount > 0 && (
+                      <span className="adm-nav-badge" data-pulse={badgeSource?.pulse ? "true" : undefined} title={item.badge === "abuseQuarantine" ? abuseCopy(lang).badgeTitle(badgeCount) : pick(pendingCopy.title(badgeCount))}>
                         {badgeCount}
                       </span>
                     )}

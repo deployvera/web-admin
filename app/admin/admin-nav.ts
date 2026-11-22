@@ -8,6 +8,7 @@ import {
   LogIn,
   Mail,
   MailWarning,
+  ShieldAlert,
   Package,
   Receipt,
   Rocket,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react";
 import type { TranslationKey } from "../i18n/translations";
 import { EMAILS_NAV_LABEL } from "./email-delivery";
+import { ABUSE_NAV_LABEL } from "./abuse-signals";
 
 /**
  * Yönetim menüsünün tek kaynağı. Kenar çubuğu, komut paleti ve üst çubuktaki
@@ -37,6 +39,7 @@ export type AdminNavItem = {
   /** Fatura/paket gibi gelir sayfaları Internal modunda gizlenir. */
   revenue?: boolean;
   /** Kenar çubuğunda canlı sayı rozeti; değer `pending-tickets.ts` verisinden gelir. */
+  badge?: "pendingTickets" | "abuseQuarantine";
   keywords?: string;
 };
 
