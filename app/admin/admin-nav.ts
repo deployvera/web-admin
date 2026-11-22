@@ -7,6 +7,7 @@ import {
   LifeBuoy,
   LogIn,
   Mail,
+  MailWarning,
   Package,
   Receipt,
   Rocket,
@@ -18,6 +19,7 @@ import {
   MousePointerClick,
 } from "lucide-react";
 import type { TranslationKey } from "../i18n/translations";
+import { EMAILS_NAV_LABEL } from "./email-delivery";
 
 /**
  * Yönetim menüsünün tek kaynağı. Kenar çubuğu, komut paleti ve üst çubuktaki
