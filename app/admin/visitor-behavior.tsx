@@ -3,6 +3,8 @@ import { api, type VisitorBehaviorReport } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
+import { DateText } from "../components/datetime";
+import { measurementNotice, noEventText, type MeasurementStatus } from "./growth-report";
 
 type Days = 7 | 14 | 30 | 90;
 type Device = "" | "desktop" | "tablet" | "mobile";
@@ -43,6 +45,7 @@ function HeatCanvas({ points, ratio }: { points: Array<{ x: number; y: number; n
 }
 
 export default function VisitorBehavior() {
+  const { pick, lang } = usePreferences();
   const [days, setDays] = useState<Days>(30);
   const [path, setPath] = useState<string | null>(null);
   const [device, setDevice] = useState<Device>("");
@@ -88,7 +91,10 @@ export default function VisitorBehavior() {
     </div>
 
     <AsyncSection state={state}>
+      {(data: { enabled: boolean; report: VisitorBehaviorReport; measurement?: MeasurementStatus | null }) => {
         const report = data.report;
+        const hasData = report.totals.pageViews > 0 || report.totals.sessions > 0;
+        const notice = measurementNotice(data.measurement, data.enabled, hasData, lang);
         const ratio = device === "mobile" ? 1.9 : device === "tablet" ? 1.33 : 1.6;
         const funnel = [
           { label: t.landing, value: report.funnel.landing },
@@ -96,6 +102,8 @@ export default function VisitorBehavior() {
           { label: t.signedUp, value: report.funnel.signedUp },
         ];
         return <div className="space-y-8">
+          {notice.kind !== "ok" && <Card className="p-4 text-sm text-panel-muted" data-measurement-notice={notice.kind}>{notice.text}</Card>}
+          <p className="text-xs text-panel-muted" data-last-event>{notice.lastEventLabel}: {notice.lastEventAt ? <DateText value={notice.lastEventAt} withTime /> : noEventText(lang)}</p>
           <div className="grid gap-4 sm:grid-cols-4">
             {[[t.pageViews, report.totals.pageViews], [t.sessions, report.totals.sessions], [t.newVisitors, report.totals.newSessions], [t.returning, report.totals.returningSessions]].map(([label, value]) =>
               <Card key={String(label)} className="p-5"><p className="text-2xl text-fg">{value}</p><p className="mt-1 text-xs text-panel-muted">{label}</p></Card>)}

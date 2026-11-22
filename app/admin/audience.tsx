@@ -5,8 +5,11 @@ import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton, StatusBadge } from "../clientarea/ui";
 import { AudienceWorldMap, countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
+import { GrowthSection } from "./growth-funnel";
+import { conversionLine, growthCopy } from "./growth-report";
 
 export default function AdminAudience() {
+  const { pick, lang } = usePreferences();
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
 
@@ -82,6 +85,8 @@ export default function AdminAudience() {
                 </Card>
               </div>
 
+              <GrowthSection state={growth} />
+
               <AudienceWorldMap countries={report.byCountry} cities={report.byCity} days={report.days} />
 
               {report.visitorDemand && (
@@ -98,6 +103,7 @@ export default function AdminAudience() {
 
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     <Card className="p-4">
+                      <p className="text-xs text-panel-muted">{growthCopy(lang).rawIps}</p>
                       <p className="mt-1 text-2xl font-semibold tabular-nums text-fg">
                         {report.visitorDemand.summary.totalVisitorIps.toLocaleString("tr-TR")}
                       </p>
@@ -124,8 +130,14 @@ export default function AdminAudience() {
                       </p>
                     </Card>
                     <Card className="p-4">
+                      <p className="text-xs text-panel-muted">{growthCopy(lang).conversionTitle}</p>
                       <p className="mt-1 text-2xl font-semibold tabular-nums text-success">
+                        {growth.data ? conversionLine(growth.data.conversion).main : `%${report.visitorDemand.summary.conversionRatePct}`}{" "}
+                        <span className="text-xs font-normal text-panel-muted">
+                          ({growthCopy(lang).rawRate} {growth.data ? conversionLine(growth.data.conversion).raw : `%${report.visitorDemand.summary.conversionRatePct}`})
+                        </span>
                       </p>
+                      <p className="mt-1 text-[11px] text-panel-muted">{growthCopy(lang).conversionHint}</p>
                     </Card>
                   </div>
 
