@@ -1,6 +1,7 @@
 import { useApi, usePolling } from "../api/use-api";
 import { formatPrice } from "../data/plans";
 import { usePreferences } from "../i18n/context";
+import { formatRelative } from "../i18n/datetime";
 import { internalMode } from "../lib/internal-mode";
 
 /** bigint ve NUMERIC alanlar API'de metin döner. */
@@ -22,6 +23,7 @@ const copy = {
 export default function AdminOverview() {
   const { t, lang, pick } = usePreferences();
   const state = useApi(() => api.adminOverview(), []);
+  const tickets = usePendingTickets();
 
   };
 

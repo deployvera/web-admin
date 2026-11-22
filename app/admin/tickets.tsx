@@ -1,3 +1,5 @@
+import { Link, useSearchParams } from "react-router";
+import { api, type ApiTicket } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
 import { formatTicketNumber } from "../lib/ticket-number";
@@ -8,11 +10,18 @@ import {
   AsyncSection,
   RefreshButton,
 } from "../clientarea/ui";
+import {
+  PENDING_TICKET_STATUS,
+  isPendingTicket,
+  sortPendingFirst,
+} from "./pending-tickets";
 
 const badgeStatus = (status: ApiTicket["status"]) =>
 
 export default function AdminTickets() {
+  const { t, pick } = usePreferences();
   const state = useApi(
+    [onlyPending],
   );
   usePolling(() => void state.refresh(), 30_000);
   return (
@@ -20,8 +29,7 @@ export default function AdminTickets() {
         title={t("ad.tickets")}
         description={t("ad.ticketsLead")}
       />
-                    key={ticket.id}
-                      </Link>
+                        <DateText value={ticket.updated_at} withTime />
       </AsyncSection>
     </div>
   );

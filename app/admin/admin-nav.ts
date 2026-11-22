@@ -33,6 +33,7 @@ export type AdminNavItem = {
   icon: typeof Users;
   /** Fatura/paket gibi gelir sayfaları Internal modunda gizlenir. */
   revenue?: boolean;
+  /** Kenar çubuğunda canlı sayı rozeti; değer `pending-tickets.ts` verisinden gelir. */
   keywords?: string;
 };
 

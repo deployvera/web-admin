@@ -171,6 +171,49 @@
   .adm-sidebar { transition: none; }
 }
 
+/* ---- yanıt bekleyen destek talepleri ---- */
+.adm-nav-badge {
+  margin-left: auto; flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+  background: var(--color-danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px;
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+.adm-nav-badge[data-pulse="true"] { animation: adm-badge-pulse 1.1s ease-out 4; }
+@keyframes adm-badge-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-danger) 65%, transparent); transform: scale(1); }
+  70% { box-shadow: 0 0 0 8px transparent; transform: scale(1.12); }
+  100% { box-shadow: 0 0 0 0 transparent; transform: scale(1); }
+}
+.adm-shell[data-collapsed="true"] .adm-nav-badge { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; line-height: 16px; font-size: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  .adm-nav-badge[data-pulse="true"] { animation: none; }
+}
+
+.adm-pending-alert {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--color-danger) 55%, transparent);
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-panel-card)); color: var(--color-fg);
+}
+.adm-pending-alert:hover { border-color: var(--color-danger); }
+.adm-pending-icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  border-radius: 10px; background: var(--color-danger); color: #fff;
+}
+.adm-pending-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13.5px; }
+.adm-pending-body strong { font-weight: 600; }
+.adm-pending-body span { font-size: 12.5px; color: var(--color-fg-muted); }
+.adm-pending-cta {
+  margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px;
+  font-size: 13px; font-weight: 600; color: var(--color-danger);
+}
+@media (max-width: 640px) { .adm-pending-cta { display: none; } }
+
+.adm-ticket-row[data-pending="true"] { background: color-mix(in srgb, var(--color-danger) 7%, transparent); }
+.adm-ticket-row[data-pending="true"] > td:first-child { box-shadow: inset 4px 0 0 var(--color-danger); }
+.adm-pending-tag {
+  display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  color: #fff; background: var(--color-danger);
+}
+
 /* ---- command palette ---- */
 .adm-palette-scrim { z-index: 80; display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; background: color-mix(in srgb, var(--color-bg) 72%, transparent); }
 .adm-palette {

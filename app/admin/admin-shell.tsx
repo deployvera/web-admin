@@ -5,6 +5,7 @@ import { forgetSession, readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
 import { LanguageSelect, ThemeToggle } from "../components/preference-controls";
 import { CommandPalette } from "./command-palette";
+import { pendingCopy, usePendingTickets } from "./pending-tickets";
 
 const COLLAPSE_KEY = "deployvera_admin_sidebar";
 
@@ -138,6 +139,7 @@ export function AdminShell({
   const [palette, setPalette] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const navigation = visibleAdminNav(internalMode);
+  const pending = usePendingTickets();
   const current = findAdminNav(location.pathname);
   const isDetail = current ? location.pathname.replace(/\/+$/, "") !== current.item.to : false;
 
@@ -222,10 +224,15 @@ export function AdminShell({
                     key={item.to}
                     to={item.to}
                     end={item.end}
+                    title={badgeCount > 0 ? `${text} (${badgeCount})` : text}
                     className={({ isActive }) => `adm-nav-link${isActive ? " is-active" : ""}`}
                   >
                     <Icon size={16} aria-hidden="true" />
                     <span className="adm-nav-text">{text}</span>
+                    {badgeCount > 0 && (
+                        {badgeCount}
+                      </span>
+                    )}
                   </NavLink>
                 );
               })}
