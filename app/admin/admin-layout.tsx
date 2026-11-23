@@ -8,6 +8,7 @@ import {
   HostingApiError,
   ensureAccessToken,
   syncAdminSecurityFromPeers,
+  subscribeAdminSecurity,
 } from "../api/client";
 import { ReauthProvider } from "./use-reauth";
 import { unlockAdminArea } from "../api/admin-unlock";
@@ -42,6 +43,7 @@ export default function AdminLayout() {
   const { t, pick } = usePreferences();
   const location = useLocation();
   const [access, setAccess] = useState<Access>("checking");
+  const [unlockEpoch, setUnlockEpoch] = useState(0);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [internalMode, setInternalMode] = useState(false);
@@ -89,6 +91,18 @@ export default function AdminLayout() {
     };
   }, []);
 
+  // Kilit başka bir yoldan kapanırsa (sunucu jetonu reddetti, süre doldu, başka sekme kilitledi) ekran
+  // hemen kilitlenir: önceden yüklenmiş veriler kilitliyken görünür kalmasın. Kardeş sekme yeniden
+  // açarsa bu sekme de açılır.
+  useEffect(() => subscribeAdminSecurity((event) => {
+    setAccess((current) => {
+      if (event === "locked" && current === "granted") return "locked";
+      if (event === "unlocked" && current === "locked" && adminUnlockMillisRemaining() > 0) return "granted";
+      return current;
+    });
+    setUnlockEpoch((n) => n + 1);
+  }), []);
+
   useEffect(() => {
     if (access !== "granted") return;
     const remaining = adminUnlockMillisRemaining();
@@ -100,6 +114,7 @@ export default function AdminLayout() {
       clearAdminSecurity();
       setAccess("locked");
     }, remaining);
+  }, [access, unlockEpoch]);
 
     setBusy(true);
     setError(null);
