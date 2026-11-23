@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bot,
   ClipboardList,
   Database,
   Globe2,
@@ -24,6 +25,7 @@ import type { TranslationKey } from "../i18n/translations";
 import { EMAILS_NAV_LABEL } from "./email-delivery";
 import { ABUSE_NAV_LABEL } from "./abuse-signals";
 import { ACTIVE_NAV_LABEL } from "./active-customers";
+import { VEYRA_NAV_LABEL } from "./veyra";
 
 /**
  * Yönetim menüsünün tek kaynağı. Kenar çubuğu, komut paleti ve üst çubuktaki
