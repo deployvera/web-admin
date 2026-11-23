@@ -62,3 +62,25 @@ test("reauth intents and requests target exactly the admin approval routes the A
   assert.match(source, /mcpApprovalDeny: \(id: string\) => intent\("POST", `\/admin\/mcp-approvals\/\$\{encodeURIComponent\(id\)\}\/deny`\)/);
   assert.match(source, /adminMcpApprovalDecide:[\s\S]*?reauth: true/);
 });
+
+test("send_upgrade_offer: recipients and EN+TR preview are rendered from the payload; broken data cannot be approved", () => {
+  const display = {
+    sender: { from_name: "Yusuf Celal Çelik", from: "founder@example.com", reply_to: "founder@example.com" },
+    recipients: [{ masked: "ab***@gmail.com", lang: "tr", country: "Turkey" }, { masked: "cd***@example.org", lang: "en", country: null }],
+    skipped: { paid: 1, opted_out: 0 },
+    preview: { en: { subject: "S", text: "Hi <b>x</b>" }, tr: { subject: "K", text: "Merhaba" } },
+  };
+  const a = { ...base, action: "send_upgrade_offer", payload: { user_ids: ["u1"], code: "TM40HZD7AM", display } };
+  const d = m.offerDisplay(a);
+  assert.deepEqual(d.sender, { fromName: "Yusuf Celal Çelik", from: "founder@example.com", replyTo: "founder@example.com" });
+  assert.equal(d.recipients.length, 2);
+  assert.equal(d.recipients[1].country, null);
+  assert.deepEqual(d.skipped, [["paid", 1]]);
+  assert.deepEqual(d.preview.map((p) => p.lang), ["en", "tr"]);
+  assert.equal(d.preview[0].text, "Hi <b>x</b>", "verbatim plain text");
+  assert.equal(m.canDecide(a, Date.now()), true);
+  assert.equal(m.offerDisplay({ action: "reply_ticket", payload: {} }), null);
+  for (const bad of [{ ...display, sender: undefined }, undefined, {}, { recipients: [], preview: display.preview }, { recipients: display.recipients, preview: { en: display.preview.en } }, "x", { recipients: "x", preview: 1 }]) {
+    assert.equal(m.canDecide({ ...a, payload: { display: bad } }, Date.now()), false, JSON.stringify(bad));
+  }
+});

@@ -10,6 +10,7 @@ import { Card, AsyncSection } from "../clientarea/ui";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 import {
   canDecide, formatCountdown, isKnownMcpAction, type ApprovalState, isMcpApprovalId, mcpActionInfo, mcpApprovalCopy as copy,
+  mcpApprovalState, offerDisplay, replyMessage, type AdminMcpApproval,
 } from "./mcp-approval";
 
 export function meta() {
@@ -58,6 +59,7 @@ function ApprovalView({ approval }: { approval: AdminMcpApproval }) {
   const state = mcpApprovalState(approval, override, now);
   const info = mcpActionInfo(approval.action);
   const message = replyMessage(approval);
+  const offer = offerDisplay(approval);
 
   const decide = async (decision: "approve" | "deny") => {
     setBusy(decision);
@@ -111,6 +113,54 @@ function ApprovalView({ approval }: { approval: AdminMcpApproval }) {
             className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-panel-border bg-panel-bg p-3.5 font-sans text-sm leading-relaxed text-fg"
           >{message}</pre>
         </section>
+      )}
+      {offer && (
+        <>
+          {offer.sender && (
+            <dl data-testid="mcp-offer-sender" className="divide-y divide-panel-border rounded-xl border border-panel-border bg-panel-bg px-3.5">
+              <Row label={pick(copy.sender)}>{offer.sender.fromName} &lt;<span className="font-mono">{offer.sender.from}</span>&gt;</Row>
+              <Row label={pick(copy.replyTo)}><span className="font-mono">{offer.sender.replyTo}</span></Row>
+            </dl>
+          )}
+          <section aria-label={pick(copy.recipients)}>
+            <p className="mb-1.5 flex items-baseline justify-between text-xs text-panel-muted">
+              <span>{pick(copy.recipients)}</span>
+              <span>{offer.recipients.length} {pick(copy.recipientsCount)}</span>
+            </p>
+            {offer.recipients.length === 0 ? (
+              <p role="alert" className="text-xs text-danger">{pick(copy.noRecipients)}</p>
+            ) : (
+              <div data-testid="mcp-offer-recipients" className="max-h-56 overflow-auto rounded-xl border border-panel-border bg-panel-bg">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-panel-muted">
+                    <tr><th className="px-3 py-1.5 font-medium">E-mail</th><th className="px-3 py-1.5 font-medium">{pick(copy.language)}</th><th className="px-3 py-1.5 font-medium">{pick(copy.country)}</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-panel-border text-fg">
+                    {offer.recipients.map((r, i) => (
+                      <tr key={`${r.masked}-${i}`}><td className="px-3 py-1.5 font-mono">{r.masked}</td><td className="px-3 py-1.5 uppercase">{r.lang}</td><td className="px-3 py-1.5">{r.country ?? "-"}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {offer.skipped.length > 0 && (
+              <p className="mt-1.5 text-xs text-panel-muted">{pick(copy.skipped)}: {offer.skipped.map(([reason, n]) => `${reason.replace(/_/g, " ")} ${n}`).join(", ")}</p>
+            )}
+          </section>
+          <section aria-label={pick(copy.offerPreview)} className="space-y-3">
+            <p className="text-xs text-panel-muted">{pick(copy.offerPreview)}</p>
+            {offer.preview.map((p) => (
+              <div key={p.lang}>
+                <p className="mb-1 text-xs text-panel-muted"><span className="uppercase">{p.lang}</span> · {pick(copy.subjectLabel)}: <span className="text-fg">{p.subject}</span></p>
+                <pre
+                  data-testid={`mcp-offer-preview-${p.lang}`}
+                  className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-panel-border bg-panel-bg p-3.5 font-sans text-sm leading-relaxed text-fg"
+                >{p.text}</pre>
+              </div>
+            ))}
+            <p className="text-[11px] text-panel-muted">{pick(copy.placeholderNote)}</p>
+          </section>
+        </>
       )}
       <dl className="divide-y divide-panel-border">
         <Row label={pick(copy.action)}>{pick(info.label)}</Row>

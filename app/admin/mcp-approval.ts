@@ -73,6 +73,17 @@ const ACTIONS: Record<McpApprovalAction, { label: Localized; description: Locali
     },
     danger: true,
   },
+  send_upgrade_offer: {
+    label: { tr: "Yükseltme teklifi e-postası gönder", en: "Send upgrade offer email", de: "Upgrade-Angebot per E-Mail senden", fr: "Envoyer l’e-mail d’offre de mise à niveau", zh: "发送升级优惠邮件" },
+    description: {
+      tr: "Aşağıdaki kişisel e-posta, listelenen ücretsiz müşterilere kurucu adına gönderilir. Alıcıları ve metni göndermeden önce tamamen okuyun. Gönderim anında uygunluk yeniden denetlenir.",
+      en: "The personal email below is sent to the listed free customers in the founder's name. Read the recipients and the text in full before approving. Eligibility is re-checked at send time.",
+      de: "Die folgende persönliche E-Mail wird im Namen des Gründers an die aufgeführten Gratis-Kunden gesendet. Lesen Sie Empfänger und Text vollständig, bevor Sie genehmigen. Die Berechtigung wird beim Senden erneut geprüft.",
+      fr: "L’e-mail personnel ci-dessous est envoyé aux clients gratuits listés au nom du fondateur. Lisez les destinataires et le texte en entier avant d’approuver. L’éligibilité est revérifiée à l’envoi.",
+      zh: "以下个人邮件将以创始人名义发送给列出的免费客户。批准前请完整阅读收件人和正文。发送时会重新检查资格。",
+    },
+    danger: true,
+  },
 };
 
 const UNKNOWN_ACTION = {
@@ -98,11 +109,40 @@ export function replyMessage(approval: Pick<AdminMcpApproval, "action" | "payloa
   return typeof approval.payload?.message === "string" ? approval.payload.message : "";
 }
 
+export type OfferRecipient = { masked: string; lang: string; country: string | null };
+export type OfferPreview = { lang: "en" | "tr"; subject: string; text: string };
+export type OfferSender = { fromName: string; from: string; replyTo: string };
+export type OfferDisplay = { sender: OfferSender | null; recipients: OfferRecipient[]; preview: OfferPreview[]; skipped: Array<[string, number]> };
+
+/**
+ * send_upgrade_offer onay verisi (payload.display; host-api findTarget üretir). Bozuk/eksik veri güvenli tarafta boş döner:
+ * alıcı listesi ya da metin eksikse onay verilemez. Metinler düz metin olarak gösterilir (HTML yorumlanmaz).
+ */
+export function offerDisplay(approval: Pick<AdminMcpApproval, "action" | "payload">): OfferDisplay | null {
+  const d = approval.payload?.display as { sender?: unknown; recipients?: unknown; preview?: unknown; skipped?: unknown } | undefined;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const recipients = Array.isArray(d?.recipients)
+    ? d.recipients.map((r: { masked?: unknown; lang?: unknown; country?: unknown }) => ({ masked: str(r?.masked), lang: str(r?.lang), country: str(r?.country) || null })).filter((r) => r.masked)
+    : [];
+  const previewSource = (d?.preview ?? {}) as Record<string, { subject?: unknown; text?: unknown } | undefined>;
+  const preview = (["en", "tr"] as const)
+    .map((lang) => ({ lang, subject: str(previewSource[lang]?.subject), text: str(previewSource[lang]?.text) }))
+    .filter((p) => p.subject && p.text);
+  const skipped = d?.skipped && typeof d.skipped === "object"
+    ? Object.entries(d.skipped as Record<string, unknown>).filter(([, n]) => typeof n === "number" && n > 0) as Array<[string, number]>
+    : [];
+  const sd = d && typeof (d as { sender?: unknown }).sender === "object" ? (d as { sender: { from_name?: unknown; from?: unknown; reply_to?: unknown } }).sender : null;
+  const sender = sd && str(sd.from) ? { fromName: str(sd.from_name), from: str(sd.from), replyTo: str(sd.reply_to) } : null;
+  return { sender, recipients, preview, skipped };
+}
+
 /** Onaylanabilir mi: bekleyen, süresi dolmamış ve bilinen bir eylem (yanıt için metin dolu). */
 export function canDecide(approval: AdminMcpApproval, now: number): boolean {
   if (approvalState(approval.status, approval.expiresAt, now) !== "pending") return false;
   if (!isKnownMcpAction(approval.action)) return false;
   const message = replyMessage(approval);
+  const offer = offerDisplay(approval);
+  if (offer) return offer.recipients.length > 0 && offer.preview.length === 2 && offer.sender !== null;
   return message === null || message.trim().length > 0;
 }
 
@@ -125,6 +165,17 @@ export const mcpApprovalCopy = {
   requestedAt: { tr: "İstek zamanı", en: "Requested", de: "Angefragt", fr: "Demandé", zh: "请求时间" },
   message: { tr: "Müşteriye gidecek metin", en: "Text that will be sent to the customer", de: "Text, der an den Kunden gesendet wird", fr: "Texte qui sera envoyé au client", zh: "将发送给客户的文本" },
   characters: { tr: "karakter", en: "characters", de: "Zeichen", fr: "caractères", zh: "个字符" },
+  sender: { tr: "Gönderen", en: "From", de: "Absender", fr: "Expéditeur", zh: "发件人" },
+  replyTo: { tr: "Yanıt adresi", en: "Reply-To", de: "Antwort an", fr: "Répondre à", zh: "回复地址" },
+  recipients: { tr: "Alıcılar (maskeli)", en: "Recipients (masked)", de: "Empfänger (maskiert)", fr: "Destinataires (masqués)", zh: "收件人（已脱敏）" },
+  recipientsCount: { tr: "alıcı", en: "recipients", de: "Empfänger", fr: "destinataires", zh: "位收件人" },
+  skipped: { tr: "Atlananlar", en: "Skipped", de: "Übersprungen", fr: "Ignorés", zh: "已跳过" },
+  language: { tr: "Dil", en: "Language", de: "Sprache", fr: "Langue", zh: "语言" },
+  country: { tr: "Ülke", en: "Country", de: "Land", fr: "Pays", zh: "国家" },
+  offerPreview: { tr: "E-posta metni (İngilizce ve Türkçe; diğer diller aynı içeriğin çevirisidir)", en: "Email text (English and Turkish; other languages are translations of the same content)", de: "E-Mail-Text (Englisch und Türkisch; andere Sprachen sind Übersetzungen desselben Inhalts)", fr: "Texte de l’e-mail (anglais et turc ; les autres langues sont des traductions du même contenu)", zh: "邮件正文（英文和土耳其文；其他语言为同一内容的翻译）" },
+  subjectLabel: { tr: "Konu", en: "Subject", de: "Betreff", fr: "Objet", zh: "主题" },
+  placeholderNote: { tr: "[ad] ve [proje] gönderimde her alıcı için gerçek değerlerle değişir.", en: "[first name] and [project] are replaced with each recipient's real values when sent.", de: "[first name] und [project] werden beim Senden durch die echten Werte jedes Empfängers ersetzt.", fr: "[first name] et [project] sont remplacés par les valeurs réelles de chaque destinataire à l’envoi.", zh: "发送时，[first name] 和 [project] 会替换为每位收件人的真实值。" },
+  noRecipients: { tr: "Alıcı bilgisi eksik; onay verilemez.", en: "Recipient data is missing; it cannot be approved.", de: "Empfängerdaten fehlen; Genehmigung nicht möglich.", fr: "Les données des destinataires manquent ; approbation impossible.", zh: "缺少收件人数据，无法批准。" },
   approve: { tr: "Onayla", en: "Approve", de: "Genehmigen", fr: "Approuver", zh: "批准" },
   deny: { tr: "Reddet", en: "Deny", de: "Ablehnen", fr: "Refuser", zh: "拒绝" },
   working: { tr: "İşleniyor…", en: "Working…", de: "Wird verarbeitet…", fr: "Traitement…", zh: "处理中…" },
