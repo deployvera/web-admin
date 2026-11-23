@@ -12,6 +12,8 @@ export default function AdminAudience() {
   const { pick, lang } = usePreferences();
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
+  // Raporlar API'de 5 dk önbellekte (host-api report-cache); daha sık yoklamak yalnız aynı veriyi indirir.
+  usePolling(() => { void state.refresh(); void growth.refresh(); }, 5 * 60_000);
 
   const title = pick({
     tr: "Ziyaretçi coğrafyası, kaynak ve trafik",
