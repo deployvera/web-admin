@@ -17,7 +17,15 @@ export const veyraCopy = {
   open: { tr: "Veyra'yı aç (yönetici)", en: "Open Veyra (admin)", de: "Veyra öffnen (Admin)", fr: "Ouvrir Veyra (admin)", zh: "打开 Veyra（管理员）" },
   opening: { tr: "Açılıyor…", en: "Opening…", de: "Wird geöffnet…", fr: "Ouverture…", zh: "正在打开…" },
   note: {
+    tr: "Veyra salt okunurdur; açık yönetici kilidiyle doğrudan bu sayfada açılır ve her açılış kayda geçer.",
+    en: "Veyra is read-only; it opens right here with the admin lock open, and every opening is audit-logged.",
+    de: "Veyra ist schreibgeschützt; bei geöffneter Admin-Sperre öffnet es direkt hier, jede Öffnung wird protokolliert.",
+    fr: "Veyra est en lecture seule ; il s'ouvre ici même avec le verrou admin ouvert, chaque ouverture est journalisée.",
+    zh: "Veyra 为只读；管理员锁打开时直接在此页打开，每次打开都会写入审计日志。",
   },
+  newTab: { tr: "Yeni sekmede aç", en: "Open in new tab", de: "In neuem Tab öffnen", fr: "Ouvrir dans un nouvel onglet", zh: "在新标签页打开" },
+  reload: { tr: "Yeniden bağlan", en: "Reconnect", de: "Neu verbinden", fr: "Reconnecter", zh: "重新连接" },
+  frameTitle: { tr: "Veyra asistanı", en: "Veyra assistant", de: "Veyra-Assistent", fr: "Assistant Veyra", zh: "Veyra 助手" },
   disabled: {
     tr: "Veyra bu ortamda kapalı (VEYRA_ENABLED).", en: "Veyra is disabled in this environment (VEYRA_ENABLED).",
     de: "Veyra ist in dieser Umgebung deaktiviert (VEYRA_ENABLED).", fr: "Veyra est désactivé dans cet environnement (VEYRA_ENABLED).",
