@@ -5,6 +5,8 @@ import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
 import { DateText } from "../components/datetime";
 import { measurementNotice, noEventText, type MeasurementStatus } from "./growth-report";
+import { POLLED_PAGE_NOTE_MIN_AGE_MINUTES } from "./report-freshness";
+import { ReportFreshnessNote } from "./report-freshness-note";
 
 type Days = 7 | 14 | 30 | 90;
 type Device = "" | "desktop" | "tablet" | "mobile";
@@ -88,6 +90,7 @@ export default function VisitorBehavior() {
     <PageHeader title={t.title} description={t.lead} action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />} />
     <div className="flex flex-wrap gap-2" aria-label="Rapor dönemi">
       {([7, 14, 30, 90] as const).map((value) => <button key={value} type="button" onClick={() => setDays(value)} aria-pressed={days === value} className={`adm-btn ${days === value ? "adm-btn-active" : ""}`}>{value} gün</button>)}
+      <ReportFreshnessNote freshness={{ generatedAt: state.data?.generatedAt, refreshing: state.data?.refreshing }} minAgeMinutes={POLLED_PAGE_NOTE_MIN_AGE_MINUTES} className="basis-full sm:ml-2 sm:basis-auto sm:self-center" />
     </div>
 
     <AsyncSection state={state}>

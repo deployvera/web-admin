@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Activity, Globe2, Languages, MapPin, Network, Radio, Share2, Users } from "lucide-react";
 import { api, type AdminAudienceReport } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
@@ -7,13 +8,46 @@ import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton, StatusBadge 
 import { AudienceWorldMap, countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
 import { GrowthSection } from "./growth-funnel";
 import { conversionLine, growthCopy } from "./growth-report";
+import { REFRESH_RECHECK_MS, shouldRecheck, type ReportFreshness } from "./report-freshness";
+import { ReportFreshnessNote } from "./report-freshness-note";
 
 export default function AdminAudience() {
   const { pick, lang } = usePreferences();
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
+  const [rechecks, setRechecks] = useState(0);
+  // Rapor ve tazelik bilgisi aynı yanıttan okunur: gün değiştirilirken geç gelen eski yanıt ekrandaki notu bozamaz.
+  const audienceResult = useApi(() => api.adminAudience(days), [days]);
+  const growthResult = useApi(() => api.adminGrowth(days), [days]);
+  const state = {
+    data: audienceResult.data?.report,
+    loading: audienceResult.loading,
+    error: audienceResult.error,
+    lastLoadedAt: audienceResult.lastLoadedAt,
+    reload: audienceResult.reload,
+    refresh: audienceResult.refresh,
+  };
+  const growth = {
+    data: growthResult.data?.report,
+    loading: growthResult.loading,
+    error: growthResult.error,
+    reload: growthResult.reload,
+    refresh: growthResult.refresh,
+  };
+  const freshness: ReportFreshness = {
+    generatedAt: audienceResult.data?.generatedAt,
+    refreshing: audienceResult.data?.refreshing,
+  };
   // Raporlar API'de 5 dk önbellekte (host-api report-cache); daha sık yoklamak yalnız aynı veriyi indirir.
   usePolling(() => { void state.refresh(); void growth.refresh(); }, 5 * 60_000);
+  // API eski veriyi anında döndürüp yenisini arka planda hesaplıyorsa, hazır olana dek kısa aralıkla yokla.
+  const refreshPending = freshness.refreshing === true || growthResult.data?.refreshing === true;
+  useEffect(() => { setRechecks(0); }, [days, refreshPending]);
+  usePolling(() => {
+    setRechecks((count) => count + 1);
+    void state.refresh();
+    void growth.refresh();
+  }, REFRESH_RECHECK_MS, shouldRecheck(refreshPending, rechecks));
 
   const title = pick({
     tr: "Ziyaretçi coğrafyası, kaynak ve trafik",
@@ -50,6 +84,7 @@ export default function AdminAudience() {
             {value} gün
           </button>
         ))}
+        <ReportFreshnessNote freshness={freshness} className="basis-full sm:ml-2 sm:basis-auto sm:self-center" />
       </div>
 
       <AsyncSection state={state}>

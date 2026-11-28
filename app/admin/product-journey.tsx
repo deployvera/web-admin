@@ -5,6 +5,8 @@ import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
+import { POLLED_PAGE_NOTE_MIN_AGE_MINUTES } from "./report-freshness";
+import { ReportFreshnessNote } from "./report-freshness-note";
 
 const STEP_TR: Record<ProductJourneyStep, string> = {
   landing: "Ana sayfa", pricing: "Fiyatları inceleme", registration: "Kayıt ekranı",
@@ -33,6 +35,16 @@ const elapsed = (minutes: number) => minutes < 60
 export default function ProductJourney() {
   const { pick } = usePreferences();
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
+  // Rapor API'de 1 dk önbellekte (host-api report-cache); tazelik bilgisi raporla aynı yanıttan okunur.
+  const result = useApi(() => api.adminProductJourney(days), [days]);
+  const state = {
+    data: result.data?.report,
+    loading: result.loading,
+    error: result.error,
+    lastLoadedAt: result.lastLoadedAt,
+    reload: result.reload,
+    refresh: result.refresh,
+  };
   usePolling(() => void state.refresh(), 30_000);
   const copy = {
     lead: pick({ tr: "Kullanıcının nerede ilerlediğini, ne kadar vakit harcadığını ve hangi aşamada kaldığını gösterir.", en: "See how far users progress, how long steps take, and where they stop.", de: "Zeigt Fortschritt, Dauer und Abbruchpunkte.", fr: "Affiche la progression, la durée et les points de blocage.", zh: "查看用户进度、耗时和停留步骤。" }),
@@ -42,6 +54,7 @@ export default function ProductJourney() {
     <PageHeader title={copy.title} description={copy.lead} action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />} />
     <div className="flex flex-wrap gap-2" aria-label="Rapor dönemi">
       {([7, 14, 30, 90] as const).map((value) => <button key={value} type="button" onClick={() => setDays(value)} aria-pressed={days === value} className={`adm-btn ${days === value ? "adm-btn-active" : ""}`}>{value} gün</button>)}
+      <ReportFreshnessNote freshness={{ generatedAt: result.data?.generatedAt, refreshing: result.data?.refreshing }} minAgeMinutes={POLLED_PAGE_NOTE_MIN_AGE_MINUTES} className="basis-full sm:ml-2 sm:basis-auto sm:self-center" />
     </div>
 
     <AsyncSection state={state}>
