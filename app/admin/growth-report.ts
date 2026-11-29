@@ -100,6 +100,7 @@ const CHANNEL_LABELS: Record<string, L> = {
   x: l("X (Twitter)", "X (Twitter)", "X (Twitter)", "X (Twitter)", "X (Twitter)"),
   linkedin: l("LinkedIn", "LinkedIn", "LinkedIn", "LinkedIn", "LinkedIn"),
   google: l("Google", "Google", "Google", "Google", "Google"),
+  ai_assistant: l("Yapay zekâ asistanı", "AI assistant", "KI-Assistent", "Assistant IA", "AI 助手"),
   mcp_directory: l("MCP / Claude dizini", "MCP / Claude directory", "MCP-/Claude-Verzeichnis", "Annuaire MCP / Claude", "MCP / Claude 目录"),
   other_referral: l("Diğer yönlendiren", "Other referrer", "Andere Verweise", "Autre référent", "其他来源"),
   direct: l("Doğrudan", "Direct", "Direkt", "Direct", "直接访问"),

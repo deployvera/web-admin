@@ -128,6 +128,11 @@ export function SourceBadge({
   let style = "border-panel-border bg-elev text-panel-muted";
   let label = source || referrerHost || "Doğrudan";
 
+
+  if (assistant) {
+    style = "border-emerald-400/40 bg-emerald-400/15 text-emerald-200";
+    label = assistant.label;
+  } else if (/google/.test(src)) {
     style = "border-blue-500/35 bg-blue-500/12 text-blue-200";
     label = med === "organic" ? "Google SEO" : med === "self_reported" ? "Google (beyan)" : "Google";
   } else if (/bing/.test(src)) {

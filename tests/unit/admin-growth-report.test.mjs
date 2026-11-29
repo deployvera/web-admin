@@ -11,6 +11,7 @@ test("every copy key, label and notice exists in all five languages and is non-e
     for (const key of ["realVisitors", "signups", "quality", "activated", "limitOrDomain", "paid"]) assert.ok(funnelLabel(key, lang));
     for (const r of ["EMAIL_UNVERIFIED", "DISPOSABLE_EMAIL", "SAME_SUBNET_3PLUS", "BULK_EMAIL_DOMAIN", "ABUSE_SIGNAL", "TEST_ACCOUNT"]) assert.notEqual(reasonLabel(r, lang), r, `${lang}.${r}`);
     for (const sg of ["BOT_UA", "CRAWL_PATHS_ONLY", "API_ONLY", "HIGH_RATE", "UNKNOWN_SINGLE_PATH", "DATACENTER_NO_ENGAGEMENT"]) assert.notEqual(signalLabel(sg, lang), sg, `${lang}.${sg}`);
+    for (const ch of ["x", "linkedin", "google", "ai_assistant", "mcp_directory", "other_referral", "direct", "unknown"]) assert.ok(channelLabel(ch, lang));
   }
   assert.equal(reasonLabel("NEW_CODE", "tr"), "NEW_CODE", "unknown API code falls back to the raw code");
   assert.equal(growthCopy("xx").title, growthCopy("en").title, "unknown language falls back to English");
