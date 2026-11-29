@@ -6,6 +6,7 @@ import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton, StatusBadge } from "../clientarea/ui";
 import { AudienceWorldMap, countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
+import { otherPagesNote, pageGroupLabel, visitorPathsView } from "./audience-pages";
 import { GrowthSection } from "./growth-funnel";
 import { conversionLine, growthCopy } from "./growth-report";
 import { REFRESH_RECHECK_MS, shouldRecheck, type ReportFreshness } from "./report-freshness";
@@ -219,7 +220,19 @@ export default function AdminAudience() {
                     <Card className="overflow-hidden">
                       <div className="border-b border-panel-border px-4 py-3">
                         <h3 className="text-sm font-semibold text-fg">Kayıtsız Ziyaretçilerin Gezdiği Sayfalar</h3>
+                        <p className="text-xs text-panel-muted">Hangi sayfalara ilgi var? Yalnız sitede gerçekten var olan sayfalar listelenir.</p>
                       </div>
+                      {(report.visitorDemand.pageGroups?.length ?? 0) > 0 && (
+                        <ul aria-label="Sayfa grupları" className="flex flex-wrap gap-2 border-b border-panel-border px-4 py-3">
+                          {report.visitorDemand.pageGroups?.map((group) => (
+                            <li key={group.page_group} className="rounded-md border border-panel-border bg-elev px-2.5 py-1 text-xs text-fg">
+                              <span className="font-medium">{pageGroupLabel(group.page_group)}</span>
+                              <span className="ml-1.5 tabular-nums text-warning">{group.unregistered_ips.toLocaleString("tr-TR")} IP</span>
+                              <span className="ml-1 text-panel-muted">· {group.pages} sayfa</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
@@ -232,6 +245,10 @@ export default function AdminAudience() {
                           <tbody>
                             {report.visitorDemand.topPages.map((pg) => (
                               <tr key={pg.path} className="border-b border-panel-border last:border-0">
+                                <td className="px-4 py-2 text-xs text-fg">
+                                  <span className="break-all font-mono">{pg.path}</span>
+                                  {pg.page_group && <span className="ml-2 text-[11px] text-panel-muted">{pageGroupLabel(pg.page_group)}</span>}
+                                </td>
                                 <td className="px-4 py-2 text-right font-semibold tabular-nums text-warning">{pg.unregistered_ips}</td>
                                 <td className="px-4 py-2 text-right tabular-nums text-panel-muted">{pg.visitor_ips}</td>
                               </tr>
@@ -239,6 +256,9 @@ export default function AdminAudience() {
                           </tbody>
                         </table>
                       </div>
+                      {otherPagesNote(report.visitorDemand.otherPages) && (
+                        <p className="border-t border-panel-border px-4 py-2.5 text-xs text-panel-muted">{otherPagesNote(report.visitorDemand.otherPages)}</p>
+                      )}
                     </Card>
                   </div>
 
@@ -282,10 +302,16 @@ export default function AdminAudience() {
                                 </td>
                                 <td className="px-4 py-2.5">
                                   <div className="flex flex-wrap gap-1">
+                                    {visitorPathsView(v).paths.map((p) => (
                                       <span key={p} className="rounded bg-elev px-1.5 py-0.5 font-mono text-[11px] text-fg">
                                         {p}
                                       </span>
                                     ))}
+                                    {visitorPathsView(v).hiddenCount > 0 && (
+                                      <span className="rounded px-1.5 py-0.5 text-[11px] text-panel-muted">
+                                        +{visitorPathsView(v).hiddenCount} bilinmeyen adres
+                                      </span>
+                                    )}
                                   </div>
                                 </td>
                                 <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums text-fg">
