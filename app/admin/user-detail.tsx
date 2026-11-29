@@ -221,6 +221,7 @@ export default function AdminUserDetail() {
                   </span>
                 )}
                 {(data.audience?.source || data.audience?.referrer_host) && (
+                  <SourceBadge source={data.audience.source} medium={data.audience.medium} referrerHost={data.audience.referrer_host} campaign={data.audience.campaign} />
                 )}
               </div>
               {(data.audience?.campaign || data.audience?.landing_path || data.audience?.referrer_host) && (

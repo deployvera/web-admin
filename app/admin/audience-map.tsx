@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { aiAssistantFor, selfReportedSource } from "../marketing/ai-referrers";
 import { Card } from "../clientarea/ui";
 import { usePreferences } from "../i18n/context";
 import type { AdminAudienceReport } from "../api/client";
@@ -117,10 +118,12 @@ export function SourceBadge({
   source,
   medium,
   referrerHost,
+  campaign,
 }: {
   source?: string | null;
   medium?: string | null;
   referrerHost?: string | null;
+  campaign?: string | null;
 }) {
   const src = String(source || referrerHost || "direct").trim().toLowerCase();
   const med = String(medium || "").trim().toLowerCase();
@@ -128,10 +131,14 @@ export function SourceBadge({
   let style = "border-panel-border bg-elev text-panel-muted";
   let label = source || referrerHost || "Doğrudan";
 
+  const selfReported = selfReportedSource(source, medium, campaign);
+  const assistant = selfReported?.kind === "assistant" ? { label: selfReported.label } : aiAssistantFor(src);
 
   if (assistant) {
     style = "border-emerald-400/40 bg-emerald-400/15 text-emerald-200";
     label = assistant.label;
+  } else if (selfReported) {
+    label = selfReported.label;
   } else if (/google/.test(src)) {
     style = "border-blue-500/35 bg-blue-500/12 text-blue-200";
     label = med === "organic" ? "Google SEO" : med === "self_reported" ? "Google (beyan)" : "Google";

@@ -298,6 +298,7 @@ export default function AdminAudience() {
                                   )}
                                 </td>
                                 <td className="px-4 py-2.5 text-xs">
+                                  <SourceBadge source={v.source} medium={v.medium} referrerHost={v.referrer_host} campaign={v.campaign} />
                                   {v.referrer_host && <p className="mt-0.5 font-mono text-[11px] text-panel-muted">{v.referrer_host}</p>}
                                 </td>
                                 <td className="px-4 py-2.5">
@@ -577,6 +578,7 @@ export default function AdminAudience() {
                       <tbody>
                         {report.bySource.map((row, idx) => (
                           <tr key={`${row.source}:${row.medium}:${row.campaign}:${row.referrer_host}:${idx}`} className="border-b border-panel-border last:border-0">
+                            <td className="px-4 py-2.5"><SourceBadge source={row.source} medium={row.medium} referrerHost={row.referrer_host} campaign={row.campaign} /></td>
                             <td className="px-4 py-2.5 text-xs text-panel-muted">{row.medium}</td>
                             <td className="px-4 py-2.5 text-xs text-panel-muted">{row.campaign}</td>
                             <td className="px-4 py-2.5 font-mono text-xs text-panel-muted">{row.referrer_host || "—"}</td>
@@ -634,6 +636,7 @@ export default function AdminAudience() {
                               {u.isp && <p className="max-w-[200px] truncate text-[11px] text-panel-muted" title={u.isp}>{u.isp}</p>}
                             </td>
                             <td className="px-4 py-3 text-xs text-panel-muted">
+                              <SourceBadge source={u.source} medium={u.medium} referrerHost={u.referrer_host} campaign={u.campaign} />
                               {(u.referrer_host || u.landing_path) && (
                                 <p className="mt-1 max-w-[220px] truncate font-mono text-[11px]">{u.referrer_host || u.landing_path}</p>
                               )}
