@@ -78,3 +78,27 @@ export function matchCoverage(index: CityIndex, rows: Array<{ country_code: stri
   for (const r of rows) if (matchCity(index, r.country_code, r.city)) matched += 1;
   return { matched, unmatched: rows.length - matched };
 }
+
+/**
+ * Dünya şekil verisinde (110m) çokgeni olmayan ülke/bölge kodları için yaklaşık merkez (boylam, enlem).
+ * Haritanın projeksiyonuyla `projectedCountryCenters()` viewBox koordinatına çevrilir; her biri işaretçi + etiket alır.
+ * AQ (Antarktika) bilerek yok: harita projeksiyonunda kesilmiş olduğundan yerleştirilemez, arayüzde sayılıp bildirilir.
+ */
+export const COUNTRY_CENTER_LONLAT: Record<string, [lon: number, lat: number]> = {
+};
+
+const EDGE_SLACK = 20;
+
+/**
+ * Tablodaki merkezlerin harita (viewBox) koordinatı. Antimeridyende taşan küçük adalar (TV gibi) kenara çekilir;
+ * haritanın EDGE_SLACK'ten fazla dışına düşenler (kesilmiş kutup bölgeleri) çıkarılır.
+ */
+export function projectedCountryCenters(): Record<string, [number, number]> {
+  const out: Record<string, [number, number]> = {};
+  for (const [code, [lon, lat]] of Object.entries(COUNTRY_CENTER_LONLAT)) {
+    const [x, y] = projectLonLat(lon, lat);
+    if (x < -EDGE_SLACK || x > 1000 + EDGE_SLACK || y < -EDGE_SLACK || y > 500 + EDGE_SLACK) continue;
+    out[code] = [Math.min(1000, Math.max(0, x)), Math.min(500, Math.max(0, y))];
+  }
+  return out;
+}

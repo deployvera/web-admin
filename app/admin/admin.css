@@ -439,3 +439,8 @@ a.adm-row:hover { background: var(--color-panel-hover); }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) .admin-workspace .adm-avg-line { stroke: var(--color-fg-muted) !important; }
 }
+
+/* Audience map: odaklı şehir noktası beyaz kalın kenar + açık halka alır (yalnız kalınlık değil renk de değişir). */
+.dv-city-dot { outline: none; }
+.dv-city-dot:focus-visible > circle:first-of-type { fill: rgba(255, 255, 255, 0.5); }
+.dv-city-dot:focus-visible > circle:nth-of-type(2) { stroke: #ffffff; stroke-width: 3px; }

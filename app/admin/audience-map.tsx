@@ -1,7 +1,16 @@
+import { useRef, useState } from "react";
 import { Card } from "../clientarea/ui";
 import { usePreferences } from "../i18n/context";
 import type { AdminAudienceReport } from "../api/client";
+import { matchCity } from "./city-geo";
+import { CITY_ZOOM, type Cluster } from "./city-cluster";
 import { AudienceDetailPanel, MAP_COPY, type PanelTarget } from "./audience-city-panel";
+import { MAX_ZOOM, IDENTITY_VIEW, centerOn } from "./map-sizing";
+import { viewLevel } from "./audience-choropleth";
+import type { CityDot, CountryActions, MapViewport } from "./audience-map-layers";
+import { AudienceTables, MapCanvas, MapFooter, MapHeader, ZoomControls } from "./audience-map-parts";
+import { VIEW_H, VIEW_W, useMapView, useWorldMap } from "./use-map-view";
+import { useCityLayout, useCityMatching, useCountryLayout, useCountryStats, useRoving, visibleIds } from "./use-audience-layout";
 
 /** ISO-2 ülke kodunu Unicode bayrak emojisine dönüştürür (ör. "TR" -> "🇹🇷"). */
 export function countryFlag(code: string | null | undefined): string {
@@ -165,31 +174,117 @@ type CountryStat = {
   requests: number;
 };
 
+type CityStat = AdminAudienceReport["byCity"][number];
 
+const CITY_FOCUS_MIN_ZOOM = 6;
+const CLUSTER_ZOOM_FACTOR = 2.2;
 
+type CityBuild = {
+  layout: ReturnType<typeof useCityLayout>;
+  panel: PanelTarget | null;
+  tabId: string | null;
+  clusterLabel: string;
+  onCity: (code: string, city: string) => void;
+  onCluster: (cl: Cluster) => void;
+  onTab: (id: string) => void;
+};
 
+/** Yerleşim sonuçlarını etkileşimli şehir noktalarına çevirir (tek şehir: panel; küme: yakınlaş). */
+function buildCityDots(b: CityBuild): CityDot[] {
+  return b.layout.results.map((r) => {
+    const cl = b.layout.clusters.get(r.key) as Cluster;
+    const single = cl.members.length === 1;
+    const m = cl.members[0];
+    const code = m.key.split("|")[0];
+    return {
+      ...r,
+      count: cl.members.length,
+      selected: single && b.panel?.kind === "city" && b.panel.code === code && b.panel.city === m.name,
+      ariaLabel: single ? `${m.name}: ${m.users}` : `${cl.members.length} ${b.clusterLabel}: ${cl.users}`,
+      testId: single ? "city-bubble" : "city-cluster",
+      tabIndex: b.tabId === r.key ? 0 : -1,
+      onActivate: () => { if (single) b.onCity(code, m.name); else b.onCluster(cl); },
+      onTab: () => b.onTab(r.key),
+    };
+  });
 }
 
 export function AudienceWorldMap({ countries, cities = [], days = 30 }: { countries: CountryStat[]; cities?: CityStat[]; days?: number }) {
   const { pick } = usePreferences();
   const world = useWorldMap();
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const keyRef = useRef<(e: React.KeyboardEvent) => boolean>(() => false);
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelTarget | null>(null);
+  const map = useMapView(svgRef, (e) => keyRef.current(e));
+  const { scale, view, setView, viewRef } = map;
+  const match = useCityMatching(view.k > 1 || panel !== null, cities);
+  const level = viewLevel(view.k, CITY_ZOOM) === "city" && match.cityIndex !== null ? "city" : "country";
+  const stats = useCountryStats(world, countries);
+  const countryLayout = useCountryLayout(stats, view.k, scale, level);
+  const cityLayout = useCityLayout(level === "city", match.cityIndex, match.knownCities, view.k, scale);
+  const viewport: MapViewport = { width: VIEW_W * scale, height: VIEW_H * scale, offsetX: view.tx * scale, offsetY: view.ty * scale };
 
+  const rovingIds = visibleIds(
+    level === "city"
+      ? cityLayout.results.map((r) => ({ id: r.key, x: r.x, y: r.y }))
+      : countryLayout.labels.map((l) => ({ id: l.code, x: l.ax, y: l.ay })),
+    viewport.offsetX, viewport.offsetY, scale,
+  );
+  const roving = useRoving(rovingIds, svgRef);
+  keyRef.current = roving.onKey;
 
   const openCity = (code: string, city: string) => setPanel({ kind: "city", code, city });
+  const openCountry = (code: string) => { setSelectedCode(code); setPanel({ kind: "country", code }); };
   const focusTarget = (t: PanelTarget) => {
     if (t.kind === "city") {
+      const pt = match.cityIndex ? matchCity(match.cityIndex, t.code, t.city) : null;
+      if (pt) setView(centerOn(pt.x, pt.y, Math.max(viewRef.current.k, CITY_FOCUS_MIN_ZOOM), VIEW_W, VIEW_H));
+      return;
     }
+    const g = stats.geo.get(t.code);
+    if (g) setView(centerOn(g.cx, g.cy, 3, VIEW_W, VIEW_H));
   };
   const zoomIntoCluster = (cl: Cluster) => {
     const v = viewRef.current;
+    setView(centerOn((cl.x - v.tx) / v.k, (cl.y - v.ty) / v.k, Math.min(MAX_ZOOM, v.k * CLUSTER_ZOOM_FACTOR), VIEW_W, VIEW_H));
   };
 
+  const activeStat = (selectedCode ? stats.byCode.get(selectedCode) : undefined) ?? [...stats.byCode.values()].sort((a, b) => b.users - a.users)[0] ?? null;
+  const actions: CountryActions = {
+    selectedCode: activeStat?.country_code ?? null,
+    tabId: roving.tabId,
+    flag: countryFlag,
+    describe: (c) => `${c.country_name}: ${c.users} ${pick(MAP_COPY.colRegs)}, ${c.active_services} ${pick(MAP_COPY.colServices)}, ${c.requests} ${pick(MAP_COPY.colRequests)}`,
+    onSelect: setSelectedCode,
+    onOpen: openCountry,
+    onTab: roving.setTab,
+  };
+  const cityDots = buildCityDots({
+    layout: cityLayout, panel, tabId: roving.tabId, clusterLabel: pick(MAP_COPY.cluster),
+    onCity: openCity, onCluster: zoomIntoCluster, onTab: roving.setTab,
+  });
 
   return (
     <Card className="overflow-hidden border-panel-border bg-[#0b1014]">
+      <MapHeader active={activeStat} flag={countryFlag} />
+      <div className={`grid gap-4 p-4 ${panel ? "lg:grid-cols-[minmax(0,1fr)_21rem]" : ""}`} onKeyDown={(e) => { if (e.key === "Escape" && panel) setPanel(null); }}>
+        <div className="relative min-w-0">
+          <ZoomControls zoom={view.k} onZoom={(f) => map.zoomBy(f)} onReset={() => setView(IDENTITY_VIEW)} />
+          <MapCanvas
+            svgRef={svgRef} handlers={map.handlers} dragMoved={map.dragMoved} view={view} scale={scale} viewport={viewport} level={level}
+            world={world} stats={stats.byCode} countryLayout={countryLayout} cityDots={cityDots} actions={actions}
+          />
+          <MapFooter coverage={match.coverage} unplacedCountries={stats.unplaced} level={level} loading={!world} />
+          <AudienceTables countries={countries} cities={cities} onOpenCountry={openCountry} onOpenCity={openCity} />
         </div>
+        {panel && (
+          <AudienceDetailPanel
+            target={panel} countries={countries} cities={cities} days={days} matchedKeys={match.matchedKeys} flag={countryFlag}
+            onClose={() => setPanel(null)}
+            onSelectCity={(code, city) => { openCity(code, city); focusTarget({ kind: "city", code, city }); }}
+            onFocus={focusTarget}
+          />
         )}
       </div>
     </Card>

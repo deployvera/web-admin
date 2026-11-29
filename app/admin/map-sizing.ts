@@ -1,4 +1,7 @@
 /**
+ * Dünya haritası ölçü ve yakınlaştırma yardımcıları. Etiket/işaretçi boyutları EKRAN PİKSELİNDE tanımlanır (bkz. audience-choropleth.ts):
+ * SVG viewBox'ı kapsayıcıya sığacak şekilde ölçeklendiği için viewBox birimiyle yazılan boyut dar ekranda küçülür.
+ * Çizim tarafı `1 / scale` ile pikseli viewBox birimine çevirir.
  */
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 

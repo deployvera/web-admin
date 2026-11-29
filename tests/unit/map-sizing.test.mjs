@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mapScale } from "../../app/admin/map-sizing.ts";
 
 test("mapScale is px per viewBox unit", () => {
   assert.equal(mapScale(390, 1000), 0.39);

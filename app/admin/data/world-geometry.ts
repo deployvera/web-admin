@@ -32,4 +32,41 @@ export function shapeCenter(d: string): [number, number] | null {
   return best ? [best.x, best.y] : null;
 }
 
+export type ShapeBounds = { w: number; h: number };
+
+/** Ana kara parçasının (bbox alanı en büyük halka) genişlik/yüksekliği, viewBox biriminde; adalar ve antimeridyen parçaları boyutu şişirmez. */
+export function shapeBounds(d: string): ShapeBounds | null {
+  let best: (ShapeBounds & { area: number }) | null = null;
+  for (const ring of d.split("Z")) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const m of ring.matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)) {
+      const x = Number(m[1]), y = Number(m[2]);
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    if (!Number.isFinite(minX)) continue;
+    const w = maxX - minX, h = maxY - minY;
+    if (!best || w * h > best.area) best = { w, h, area: w * h };
+  }
+  return best ? { w: best.w, h: best.h } : null;
+}
+
+export type CountryGeo = { cx: number; cy: number; bounds: ShapeBounds | null };
+
+/**
+ * İstenen ülke kodları için merkez + ana kara parçası boyutu. Çokgeni olmayanlar `fallback` merkezlerinden gelir (bounds null,
+ * yani işaretçi gerekir); ikisi de yoksa kod sonuçta yoktur ve çağıran bunu "haritada yok" olarak saymalıdır.
+ */
+export function buildCountryGeo(world: WorldData, codes: Iterable<string>, fallback: Readonly<Record<string, [number, number]>>): Map<string, CountryGeo> {
+  const wanted = new Set(codes);
+  const out = new Map<string, CountryGeo>();
+  for (const shape of world.countries) {
+    if (!wanted.has(shape.c) || out.has(shape.c)) continue;
+    const center = shapeCenter(shape.d) ?? fallback[shape.c];
+    if (center) out.set(shape.c, { cx: center[0], cy: center[1], bounds: shapeBounds(shape.d) });
+  }
+  for (const code of wanted) {
+    const center = fallback[code];
+    if (!out.has(code) && center) out.set(code, { cx: center[0], cy: center[1], bounds: null });
+  }
+  return out;
 }
