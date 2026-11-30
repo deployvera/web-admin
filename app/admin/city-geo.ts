@@ -85,6 +85,13 @@ export function matchCoverage(index: CityIndex, rows: Array<{ country_code: stri
  * AQ (Antarktika) bilerek yok: harita projeksiyonunda kesilmiş olduğundan yerleştirilemez, arayüzde sayılıp bildirilir.
  */
 export const COUNTRY_CENTER_LONLAT: Record<string, [lon: number, lat: number]> = {
+  AI: [-63.07, 18.22], AS: [-170.7, -14.3], BQ: [-68.26, 12.2], BV: [3.4, -54.4],
+  CC: [96.83, -12.16], CK: [-159.8, -21.2], CX: [105.69, -10.49], FM: [158.2, 6.9],
+  GF: [-53.1, 3.9], GG: [-2.58, 49.46], GP: [-61.55, 16.25], IO: [72.4, -7.3],
+  KI: [173, 1.4], MH: [171.2, 7.1], MQ: [-61, 14.64], MV: [73.5, 3.2],
+  PF: [-149.4, -17.6], PN: [-128.3, -24.4], RE: [55.5, -21.1], SC: [55.45, -4.68],
+  SJ: [15, 78], TC: [-71.8, 21.8], TK: [-171.8, -9.2], TV: [179.2, -8.5],
+  UM: [-176.6, 28.2], VA: [12.45, 41.9], YT: [45.15, -12.83], XK: [20.9, 42.6],
 };
 
 const EDGE_SLACK = 20;

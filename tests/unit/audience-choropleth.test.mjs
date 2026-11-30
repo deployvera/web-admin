@@ -59,7 +59,12 @@ test("view level switches to cities at the zoom threshold", () => {
   assert.equal(viewLevel(10, CITY_ZOOM), "city");
 });
 
+test("shape bounds: Singapore/Hong Kong are drawn (10m outline) but tiny, Belgium is small, Germany is not, Fiji is not stretched by the antimeridian", () => {
   const pxPerUnit = SCALE;
+  for (const code of ["SG", "HK", "MT", "BH", "MO"]) {
+    assert.ok(shape(code), `${code} has a polygon`);
+    assert.equal(needsMarker(shapeBounds(shape(code).d), pxPerUnit), true, `${code} is too small to click, so it also gets a marker`);
+  }
   assert.equal(needsMarker(null, pxPerUnit), true);
   const be = shapeBounds(shape("BE").d), de = shapeBounds(shape("DE").d), fj = shapeBounds(shape("FJ").d);
   assert.equal(needsMarker(be, pxPerUnit), true);
@@ -146,6 +151,11 @@ test("H1: every ISO 3166-1 alpha-2 code resolves to a shape or a centre inside t
   for (const [code, g] of geo) {
     assert.ok(g.cx >= 0 && g.cx <= 1000 && g.cy >= 0 && g.cy <= 500, `${code} centre off the map: ${g.cx},${g.cy}`);
   }
+  // Çokgeni olanlar (Hong Kong, Singapur, Malta…) şekil olarak çizilir ve küçük olduğu için ayrıca işaretçi alır; olmayanlar yalnız işaretçidir.
+  for (const code of ["MT", "MU", "MC", "LI", "AD", "BH", "MO", "CV", "KN", "LC", "SM", "TO", "WS", "SG", "HK"]) {
+    assert.ok(geo.get(code).bounds, `${code} has a polygon`);
+  }
+  for (const code of ["MV", "XK", "SC", "VA"]) {
     assert.equal(geo.get(code).bounds, null, `${code} has no polygon, so it needs a marker`);
   }
   assert.ok(geo.get("DE").bounds);
