@@ -57,6 +57,7 @@ export default function AdminLayout() {
     (async () => {
       // Oturum yoksa hiç sormaya gerek yok — yine 404 gösteriyoruz ki
       // "giriş yapsan görürsün" ipucu bile verilmesin.
+      if (readSessionHint()?.role !== "admin") {
         if (!cancelled) setAccess("denied");
         return;
       }
