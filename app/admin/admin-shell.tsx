@@ -8,6 +8,7 @@ import { CommandPalette } from "./command-palette";
 import { pendingCopy, usePendingTickets } from "./pending-tickets";
 import { abuseCopy } from "./abuse-signals";
 import { usePendingAbuse } from "./pending-abuse";
+import { unlockCountdownLabel, unlockCountdownTickMs } from "./unlock-countdown";
 
 const COLLAPSE_KEY = "deployvera_admin_sidebar";
 
@@ -25,7 +26,6 @@ const copy = {
   skip: { tr: "İçeriğe geç", en: "Skip to content", de: "Zum Inhalt", fr: "Aller au contenu", zh: "跳到内容" },
 };
 
-
 /** Kilit ve yeniden doğrulama durumu — salt okunur gösterge; kilitleme düğmesi ayrı. */
 function UnlockStatus({ onLock }: { onLock: () => void }) {
   const { t, pick } = usePreferences();
@@ -33,17 +33,36 @@ function UnlockStatus({ onLock }: { onLock: () => void }) {
   const [reauth, setReauth] = useState(() => hasValidAdminReauth());
 
   useEffect(() => {
+    let timer = 0;
+    // Son dakikada saniyelik, öncesinde 5 sn'de bir (yalnız yerel saat; ağ isteği yok).
     const tick = () => {
+      const left = adminUnlockMillisRemaining();
+      setRemaining(left);
       setReauth(hasValidAdminReauth());
+      timer = window.setTimeout(tick, unlockCountdownTickMs(left));
     };
     tick();
+    // Sekme arka plandayken zamanlayıcı yavaşlar; öne gelince hemen güncel değeri göster.
+    const refresh = () => {
+      window.clearTimeout(timer);
+      tick();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
   }, []);
 
   const low = remaining > 0 && remaining < 5 * 60000;
+  const title = `${pick(copy.unlocked)}: ${unlockCountdownLabel(remaining)}${reauth ? ` · ${pick(copy.reauthOk)}` : ""}`;
   return (
     <div className="adm-unlock" data-low={low ? "true" : undefined}>
       <span className="adm-unlock-chip" title={title} role="status" aria-label={title}>
         <ShieldCheck size={14} aria-hidden="true" />
+        <span className="adm-unlock-text">{unlockCountdownLabel(remaining)}</span>
         {reauth && <span className="adm-unlock-dot" aria-hidden="true" />}
       </span>
       <button type="button" className="adm-icon-btn adm-lock-btn" onClick={onLock} aria-label={t("ad.lock")} title={t("ad.lock")}>

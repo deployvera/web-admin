@@ -114,6 +114,19 @@ export default function AdminLayout() {
       clearAdminSecurity();
       setAccess("locked");
     }, remaining);
+    // Arka plandaki sekmede zamanlayıcı geç ateşlenebilir (uyku, güç tasarrufu): öne gelince süreyi yeniden denetle.
+    const recheck = () => {
+      if (adminUnlockMillisRemaining() > 0) return;
+      clearAdminSecurity();
+      setAccess("locked");
+    };
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("focus", recheck);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("focus", recheck);
+    };
   }, [access, unlockEpoch]);
 
     setBusy(true);
