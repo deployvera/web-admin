@@ -2,6 +2,7 @@ import { confirmAction } from "../components/confirmation-dialog";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+  Network, Rocket, Send, Server, Square, Terminal, UserRound,
 } from "lucide-react";
 import { adminActionIntent, api, type AdminDeployment } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
@@ -27,6 +28,8 @@ const copy = {
   lead: { tr: "Hata inceleme, derleme geçmişi, çalışma logları ve müşteri iletişimi tek yerde.", en: "Failure analysis, build history, runtime logs, and customer contact in one place.",
  de: "Fehleranalyse, Erstellung von Historien, Laufzeitprotokollen und Kundenkontakt an einem Ort.",
  fr: "Analyse des défaillances, construction de l'historique, registres d'exécution et contact avec le client en un seul endroit.", zh: "集中查看故障分析、构建历史、运行日志和客户联系。" },
+  access: { tr: "Erişim", en: "Access", de: "Zugriff", fr: "Accès", zh: "访问" },
+  accessLink: { tr: "Kim eriştiğini gör", en: "See who accessed it", de: "Zugriffe ansehen", fr: "Voir qui y accède", zh: "查看访问情况" },
   customer: { tr: "Müşteri", en: "Customer",
  de: "Kunde",
  fr: "Client", zh: "客户" },
@@ -96,69 +99,67 @@ const siteUrl = (deployment: AdminDeployment) => deployment.custom_domain
   ? safeExternalUrl(deployment.custom_domain, true)
   : safeExternalUrl(deployment.domain);
 
+export default function AdminDeploymentDetail() {
+  const { id = "" } = useParams();
+  const { t, pick } = usePreferences();
+  const { ensureReauth } = useReauth();
+  const state = useApi(() => api.adminDeployment(id), [id]);
+  usePolling(() => void state.refresh(), 30_000, Boolean(state.data));
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<ApiMessage | null>(null);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [subject, setSubject] = useState(() => pick(copy.defaultSubject));
+  const [message, setMessage] = useState(() => pick(copy.defaultMessage));
+  const [sent, setSent] = useState(false);
 
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-fg">Proje Trafik ve Ziyaretçi Analitiği (Son 30 Gün)</h2>
-                <p className="text-xs text-panel-muted">Bu projeye gelen HTTP istekleri, durum kodları, ülkeler ve ziyaretçi IP adresleri.</p>
-              </div>
-              <div className="flex flex-wrap gap-3 text-xs">
-                <span className="rounded-lg bg-elev px-3 py-1.5 font-semibold text-fg">
-                </span>
-                <span className="rounded-lg bg-elev px-3 py-1.5 font-semibold text-fg">
-                </span>
-                <span className="rounded-lg bg-elev px-3 py-1.5 font-mono text-fg">
-                  {" · "}
-                  {" · "}
-                </span>
-              </div>
-            </div>
+  const runAction = async (action: "deploy" | "start" | "stop" | "restart") => {
+    if (!(await confirmAction(pick(copy.confirm)))) return;
+    setBusy(action); setError(null);
+    try {
+      await ensureReauth(adminActionIntent.deploymentAction(id, action));
+      await api.adminDeploymentAction(id, action);
+      await state.reload();
+    } catch (caught) {
+      if (!isReauthCancelled(caught)) setError(apiMessage(caught));
+    } finally { setBusy(null); }
+  };
 
-              <div className="flex flex-wrap gap-2">
-                  <span key={c.country_code} className="inline-flex items-center gap-1.5 rounded-lg border border-panel-border bg-panel-bg px-2.5 py-1 text-xs text-fg">
-                    <span>{countryFlag(c.country_code)}</span>
-                    <span className="font-mono text-accent">{c.country_code}</span>
-                    <span>{c.country_name}</span>
-                    <span className="text-panel-muted">· {c.requests} istek ({c.unique_ips} IP)</span>
-                  </span>
-                ))}
-              </div>
-            )}
+  const sendMail = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy("mail"); setError(null); setSent(false);
+    try {
+      await ensureReauth(adminActionIntent.deploymentContact(id));
+      await api.adminDeploymentContact(id, subject.trim(), message.trim());
+      setSent(true); setMessage("");
+    } catch (caught) {
+      if (!isReauthCancelled(caught)) setError(apiMessage(caught));
+    } finally { setBusy(null); }
+  };
 
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[680px] text-xs">
-                  <thead>
-                    <tr className="border-b border-panel-border text-left uppercase tracking-wider text-panel-muted">
-                      <th className="py-2 pr-3">Ziyaretçi IP</th>
-                      <th className="py-2 px-3">Ülke / Şehir</th>
-                      <th className="py-2 px-3">İSS (ISP)</th>
-                      <th className="py-2 px-3 text-right">İstek</th>
-                      <th className="py-2 px-3 text-right">2xx / 4xx / 5xx</th>
-                      <th className="py-2 pl-3 text-right">Son Erişim</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                      <tr key={v.ip} className="border-b border-panel-border/60 last:border-0">
-                        <td className="py-2 pr-3 font-mono font-medium text-fg">{v.ip}</td>
-                        <td className="py-2 px-3 text-fg">
-                          {countryFlag(v.country_code)} {v.country_code} · {v.city !== "Bilinmiyor" ? `${v.city}, ` : ""}{v.country_name}
-                        </td>
-                        <td className="py-2 px-3 text-panel-muted">{v.isp || "—"}</td>
-                        <td className="py-2 px-3 text-right font-semibold tabular-nums text-fg">{v.requests}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums text-panel-muted">
-                          {v.status_2xx} / {v.status_4xx} / {v.status_5xx}
-                        </td>
-                        <td className="py-2 pl-3 text-right text-panel-muted">
-                          {v.last_seen_at ? <DateText value={v.last_seen_at} withTime /> : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="text-xs text-panel-muted">Son 30 günde bu projeye kaydedilmiş harici HTTP isteği bulunmuyor.</p>
-            )}
+  return <div className="space-y-8">
+    <Link to="/tiramisu/deployments" className="inline-flex items-center gap-2 text-sm text-panel-muted hover:text-fg"><ArrowLeft size={16} />{pick(copy.back)}</Link>
+    <AsyncSection state={state}>{(data) => {
+      const deployment = data.deployment;
+      const repo = safeExternalUrl(deployment.repo_url);
+      const site = siteUrl(deployment);
+      return <div className="space-y-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div><div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl tracking-[-0.035em] text-fg sm:text-3xl">{deployment.name}</h1><DeployStatus status={deployment.status} lastError={deployment.last_error} /></div><p className="mt-2 text-sm text-panel-muted">{pick(copy.lead)}</p></div><RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} /></div>
+        {error && <p className="rounded-xl border border-danger/25 bg-danger/[0.07] p-3 text-sm text-danger">{t(error.key, error.vars)}</p>}
+        {deployment.status === "FAILED" && <Card className="border-danger/30 bg-danger/[0.06] p-5"><div className="flex gap-3"><AlertTriangle className="mt-0.5 shrink-0 text-danger" size={20} /><div><h2 className="font-semibold text-danger">{pick(copy.failedTitle)}</h2><p className="mt-1 text-sm text-panel-muted">{deployment.last_error || pick(copy.failedLead)}</p></div></div></Card>}
+
+        <div className={`grid gap-3 md:grid-cols-2 ${internalMode ? "xl:grid-cols-6" : "xl:grid-cols-5"}`}>
+          <Card className="p-4"><UserRound size={17} className="text-accent" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.customer)}</p><Link to={`/tiramisu/users/${data.userId}`} className="mt-1 block truncate text-sm font-medium text-fg hover:text-accent">{deployment.user_email}</Link></Card>
+          <Card className="p-4"><Server size={17} className="text-accent" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.service)}</p><p className="mt-1 truncate text-sm font-medium text-fg">{data.service?.label || deployment.service_label || deployment.plan_id}</p></Card>
+          <Card className="p-4"><GitBranch size={17} className="text-accent" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.source)}</p>{repo ? <a href={repo} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm font-medium text-fg hover:text-accent">{deployment.repo_url?.replace(/^https:\/\/[^/]+\//, "")} · {deployment.branch}</a> : <p className="mt-1 text-sm text-fg">—</p>}</Card>
+          <Card className="p-4"><ExternalLink size={17} className="text-success" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.domain)}</p>{site ? <a href={site} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm font-medium text-fg hover:text-accent">{site.replace(/^https?:\/\//, "")}</a> : <p className="mt-1 text-sm text-fg">—</p>}</Card>
+          <Card className="p-4"><Rocket size={17} className="text-warning" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.lastDeploy)}</p><p className="mt-1 text-sm font-medium text-fg">{deployment.last_deployed_at ? <DateText value={deployment.last_deployed_at} withTime /> : "—"}</p></Card>
+          {internalMode && <Card className="p-4"><Network size={17} className="text-accent" /><p className="mt-3 text-xs text-panel-muted">{pick(copy.access)}</p><Link to={`/tiramisu/access?project=${encodeURIComponent(id)}`} className="mt-1 block truncate text-sm font-medium text-fg hover:text-accent">{pick(copy.accessLink)}</Link></Card>}
+        </div>
+
+        <Card className="overflow-hidden"><div className="flex flex-wrap gap-2 p-4"><button disabled={busy !== null} onClick={() => void runAction("deploy")} className="adm-btn"><Rocket size={14} />{pick(copy.deploy)}</button><button disabled={busy !== null} onClick={() => void runAction("start")} className="nv-btn nv-btn-ghost"><Play size={14} />{t("dp.start")}</button><button disabled={busy !== null} onClick={() => void runAction("stop")} className="nv-btn nv-btn-ghost"><Square size={14} />{t("dp.stop")}</button><button disabled={busy !== null} onClick={() => void runAction("restart")} className="nv-btn nv-btn-ghost"><RefreshCw size={14} />{t("dp.restart")}</button><button disabled={busy !== null} onClick={() => setLogsOpen((value) => !value)} className={`adm-btn ${logsOpen ? "adm-btn-active" : ""}`}><Terminal size={14} />{pick(logsOpen ? copy.hideLogs : copy.logs)}</button></div>{logsOpen && <AdminRuntimeLogs deploymentId={id} />}<AdminDeploymentBuilds deploymentId={id} /></Card>
+
+        {internalMode && <PublicAccessCard deploymentId={id} name={deployment.name} internalUrl={deployment.domain} />}
+
 
         <DeploymentSecurityNoticeForm key={id} deploymentId={id} />
 

@@ -5,6 +5,7 @@ import {
   Database,
   Globe2,
   Link2,
+  Network,
   LayoutDashboard,
   LifeBuoy,
   LogIn,
@@ -85,6 +86,14 @@ export const PM2_LABEL: Localized = {
   zh: "PM2 服务",
 };
 
+export const ACCESS_LABEL: Localized = {
+  tr: "Erişim haritası",
+  en: "Access map",
+  de: "Zugriffskarte",
+  fr: "Carte des accès",
+  zh: "访问地图",
+};
+
 export const AUDIENCE_LABEL: Localized = {
   tr: "Ülke, IP ve kaynaklar",
   en: "Countries, IPs & sources",
@@ -115,6 +124,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
       { to: "/tiramisu/pm2", end: false, label: PM2_LABEL, icon: Cpu, internalOnly: true, keywords: "pm2 servis process restart log" },
       { to: "/tiramisu/adopt", end: false, label: ADOPT_LABEL, icon: Link2, internalOnly: true, keywords: "bağla mevcut kaynak n8n glitchtip uptime kuma adopt link existing" },
       { to: "/tiramisu/public-apps", end: false, label: PUBLIC_APPS_LABEL, icon: Globe2, internalOnly: true, keywords: "dış ağ internet açık uygulama yayın alan adı public external exposure app.example.com" },
+      { to: "/tiramisu/access", end: false, label: ACCESS_LABEL, icon: Network, internalOnly: true, keywords: "erişim haritası istatistik kim hangi proje ip vpn lan trafik access map statistics traffic who reached" },
     ],
   },
 ];
