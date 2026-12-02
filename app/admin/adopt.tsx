@@ -76,6 +76,7 @@ function AdoptRow({ resource, users, defaultUserId, onDone, onError }: {
 
   return (
     <tr>
+      <td><span role="img" aria-label={resource.status ?? ""} title={resource.status ?? ""} className={`inline-block h-2.5 w-2.5 rounded-full ${toneClass(tone)}`} /></td>
       <td><div className="font-medium">{resource.name}</div>{resource.project && <div className="text-xs text-panel-muted">{resource.project}</div>}</td>
       <td><span className="adm-btn pointer-events-none">{typeof badge === "string" ? badge : pick(badge)}</span></td>
       <td>{resource.server ?? "—"}</td>
@@ -126,6 +127,9 @@ export default function AdoptResources() {
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <AsyncSection state={state}>
+        {(raw: { adoptable?: AdoptableResource[] | null; adopted?: AdoptedResource[] | null }) => {
+          const data = { adoptable: Array.isArray(raw?.adoptable) ? raw.adoptable : [], adopted: Array.isArray(raw?.adopted) ? raw.adopted : [] };
+          return (
           <div className="space-y-8">
             <section aria-labelledby="adoptable-heading" className="space-y-3">
               <h2 id="adoptable-heading" className="text-lg font-medium text-fg">{pick(copy.adoptable)}</h2>
@@ -164,6 +168,8 @@ export default function AdoptResources() {
                       {data.adopted.map((row) => (
                         <tr key={row.id}>
                           <td>{row.name}</td>
+                          <td><span className="adm-btn pointer-events-none">{pick(KIND_LABEL[row.kind] ?? KIND_LABEL.APPLICATION)}</span></td>
+                          <td>{row.userName ? `${row.userName} — ${row.userEmail}` : (row.userEmail ?? "—")}</td>
                           <td>{row.status}</td>
                           <td><button type="button" className="adm-btn adm-btn-danger" onClick={() => void detach(row)}>{pick(copy.detach)}</button></td>
                         </tr>
@@ -174,6 +180,8 @@ export default function AdoptResources() {
               )}
             </section>
           </div>
+          );
+        }}
       </AsyncSection>
     </div>
   );
