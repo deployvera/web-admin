@@ -47,6 +47,7 @@ const copy = {
   bulkDone: { tr: "Toplu atama tamamlandı.", en: "Bulk assignment done.", de: "Sammelzuweisung abgeschlossen.", fr: "Attribution groupée terminée.", zh: "批量分配完成。" },
   bulkAssign: { tr: "Ata", en: "Assign", de: "Zuweisen", fr: "Attribuer", zh: "分配" },
   cancel: { tr: "Vazgeç", en: "Cancel", de: "Abbrechen", fr: "Annuler", zh: "取消" },
+  mixedOwners: { tr: "Farklı sahipler", en: "Different owners", de: "Unterschiedliche Eigentümer", fr: "Responsables différents", zh: "负责人不同" },
   noLines: { tr: "(boş)", en: "(empty)", de: "(leer)", fr: "(vide)", zh: "（空）" },
 };
 
@@ -116,10 +117,13 @@ function HostView({ host }: { host: Pm2Host }) {
     }
   };
 
+  const setOwner = async (items: Pm2Item[], userId: string) => {
     setOwnerBusy(true);
     setActionError(null);
     setNotice(null);
     try {
+      // Blue/green grubunda sahip her iki sürece sırayla uygulanır.
+      for (const item of items) await api.adminPm2SetOwner(host.id, itemKind(item), item.name, userId || null);
       await state.reload();
       setNotice(pick(copy.ownerSaved));
     } catch (caught) {
@@ -190,14 +194,51 @@ function HostView({ host }: { host: Pm2Host }) {
                 </tr>
               </thead>
               <tbody>
+                {groupBlueGreen(rows).map((group: Pm2Group) => {
+                  const kind = group.kind;
+                  const primary = primaryMember(group, itemRunning).item;
+                  const running = group.members.some((member) => itemRunning(member.item));
+                  const tone = running ? "ok" : itemTone(primary);
+                  const grouped = group.members.length > 1;
+                  const mixed = groupOwnersDiffer(group);
                   return (
+                    <tr key={group.key}>
+                      <td><span role="img" aria-label={primary.status} title={primary.status} className={`inline-block h-2.5 w-2.5 rounded-full ${tone === "ok" ? "bg-emerald-500" : tone === "bad" ? "bg-red-500" : "bg-zinc-500"}`} data-status={primary.status} /></td>
                       <td>
+                        <div className="font-mono">{group.baseName}</div>
+                        {!grouped && primary.kind === "winsvc" && primary.displayName && primary.displayName !== primary.name && <div className="text-xs text-panel-muted">{primary.displayName}</div>}
+                        {grouped && (
+                          <div className="mt-1 flex flex-wrap gap-1.5">
+                            {group.members.map(({ item, color }) => (
+                              <span key={item.name} title={item.name} data-color={color} className={`rounded-full border px-2 py-0.5 text-xs ${itemRunning(item) ? (color === "blue" ? "border-blue-500/50 bg-blue-500/15 text-blue-200" : "border-emerald-500/50 bg-emerald-500/15 text-emerald-200") : "border-panel-border text-panel-muted"}`}>{color} · {item.status}</span>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       <td><span className="adm-btn pointer-events-none" data-kind={kind}>{pick(kind === "winsvc" ? copy.typeWinsvc : copy.typePm2)}</span></td>
                       <td>
+                        <select aria-label={`${pick(OWNER_COLUMN_LABEL)}: ${group.baseName}`} title={mixed ? pick(copy.mixedOwners) : undefined} value={grouped ? groupOwnerValue(group) : ownerValue(primary)} disabled={ownerBusy} onChange={(event) => void setOwner(group.members.map((member) => member.item), event.target.value)} className="adm-input min-w-44">
+                          <option value="">{pick(mixed ? copy.mixedOwners : NO_OWNER_LABEL)}</option>
+                          {ownerSelectOptions(usersState.data ?? [], adminSuffix, grouped ? groupOwner(group) : primary.owner).map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                         </select>
                       </td>
+                      <td>{grouped ? group.members.map(({ item, color }) => `${color}: ${item.status}`).join(" / ") : primary.status}</td>
+                      <td>{primary.kind === "winsvc" ? "—" : `${primary.cpu.toFixed(1)}% / ${formatMemoryMb(primary.memoryBytes)} MB`}</td>
+                      <td>{primary.kind === "winsvc" ? "—" : `${itemRunning(primary) ? formatUptime(primary.uptimeMs) : "—"} / ${primary.restarts}`}</td>
                       <td>
+                        <div className="flex flex-col gap-1.5">
+                          {group.members.map(({ item, color }) => {
+                            const key = itemKey(item);
+                            const suffix = color ? ` (${color})` : "";
+                            return (
+                              <div key={key} className="flex flex-wrap items-center gap-1.5">
+                                {itemActions(item).map((action) => (
+                                  <button key={action} type="button" className={`adm-btn ${action === "stop" ? "adm-btn-danger" : ""}`} disabled={busy === key} onClick={() => void act(item, action)}>{pick(copy[action])}{suffix}</button>
+                                ))}
+                                <button type="button" className="adm-btn" onClick={() => setLogsFor(item)}>{pick(kind === "winsvc" ? copy.events : copy.logs)}{suffix}</button>
+                              </div>
+                            );
+                          })}
                         </div>
                       </td>
                     </tr>
