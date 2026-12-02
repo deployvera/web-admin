@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ExternalLink, Link2 } from "lucide-react";
 import { api, type AdoptableResource, type AdoptedResource } from "../api/client";
 import { useApi } from "../api/use-api";
+import { useOptionalAuth } from "../api/auth";
 import { apiMessage } from "../api/errors";
 import { confirmAction } from "../components/confirmation-dialog";
 import { usePreferences } from "../i18n/context";
@@ -102,8 +103,10 @@ export default function AdoptResources() {
   const usersState = useApi(async () => (await api.adminUsers("", "VERIFIED", 200)).users, []);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const meId = useOptionalAuth()?.user?.id;
   const adminSuffix = pick(ADMIN_USER_SUFFIX);
   const users = useMemo(() => adoptUserOptions(usersState.data ?? [], adminSuffix), [usersState.data, adminSuffix]);
+  const defaultUserId = defaultOwnerId(users, meId);
 
   const reload = async () => { await state.reload(); };
   const adopted = async () => { setError(""); setMessage(pick(copy.done)); await reload(); };
