@@ -17,6 +17,8 @@ import { DeploymentSecurityNoticeForm } from "./deployment-security-notice";
 import { AdminRuntimeLogs } from "./runtime-logs";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 import { countryFlag } from "./audience-map";
+import { internalMode } from "../lib/internal-mode";
+import { PublicAccessCard } from "./public-access-card";
 
 const copy = {
   back: { tr: "Dağıtımlara dön", en: "Back to deployments",

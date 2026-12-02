@@ -61,6 +61,12 @@ export type AdminNavGroup = {
 
 };
 
+export const PUBLIC_APPS_LABEL: Localized = {
+  tr: "Dış ağa açık uygulamalar",
+  en: "Apps open to the external network",
+  de: "Für das externe Netz geöffnete Apps",
+  fr: "Applications ouvertes au réseau externe",
+  zh: "对外网开放的应用",
 };
 
 export const ADOPT_LABEL: Localized = {
@@ -103,12 +109,12 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   },
   {
     items: [
-      { to: "/tiramisu/plans", end: false, label: "ad.plans", icon: Package, revenue: true, keywords: "paket plan fiyat" },
-    ],
-  },
-  {
-    items: [
-      { to: "/tiramisu/product-journey", end: false, label: "ad.productJourney", icon: RouteIcon, keywords: "ürün yolculuğu journey" },
+      { to: "/tiramisu/emails", end: false, label: EMAILS_NAV_LABEL, icon: MailWarning, keywords: "e-posta mail giden başarısız hata smtp ses bounce emails delivery" },
+      { to: "/tiramisu/audit", end: false, label: "ad.audit", icon: ClipboardList, keywords: "denetim audit" },
+      { to: "/tiramisu/veyra", end: false, label: VEYRA_NAV_LABEL, icon: Bot, keywords: "veyra asistan assistant ai yapay zeka sor" },
+      { to: "/tiramisu/pm2", end: false, label: PM2_LABEL, icon: Cpu, internalOnly: true, keywords: "pm2 servis process restart log" },
+      { to: "/tiramisu/adopt", end: false, label: ADOPT_LABEL, icon: Link2, internalOnly: true, keywords: "bağla mevcut kaynak n8n glitchtip uptime kuma adopt link existing" },
+      { to: "/tiramisu/public-apps", end: false, label: PUBLIC_APPS_LABEL, icon: Globe2, internalOnly: true, keywords: "dış ağ internet açık uygulama yayın alan adı public external exposure app.example.com" },
     ],
   },
 ];

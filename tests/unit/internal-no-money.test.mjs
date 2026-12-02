@@ -198,8 +198,11 @@ test("fatura, ödeme, plan ve satın alma yolları Dahili kurulumda engelli; pro
     "/clientarea/plans", "/clientarea/payment", "/clientarea/domains/register", "/tiramisu/invoices", "/tiramisu/plans",
     "/tiramisu/sales", "/tiramisu/billing",
   ]) assert.equal(isInternalBlockedPath(path), true, path);
+  for (const path of ["/clientarea", "/clientarea/order", "/clientarea/services", "/tiramisu/users"]) {
     assert.equal(isInternalBlockedPath(path), false, path);
   }
+  // Özel alan adı sayfaları para değil, dış ağ erişimi nedeniyle kapalı: yalnız yönetici dış ağa açar.
+  for (const path of ["/clientarea/domains", "/clientarea/domains/connect"]) assert.equal(isInternalBlockedPath(path), true, path);
 });
 
 test("Internal sipariş ekranı fiyat, plan adı, deneme ve para birimi çizmez", () => {
