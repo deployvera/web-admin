@@ -60,6 +60,12 @@ export type AdminNavGroup = {
   items: readonly AdminNavItem[];
 };
 
+export const ACCOUNTS_LABEL: Localized = {
+  tr: "Hesaplar",
+  en: "Accounts",
+  de: "Konten",
+  fr: "Comptes",
+  zh: "账户",
 };
 
 export const PUBLIC_APPS_LABEL: Localized = {
@@ -121,6 +127,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
       { to: "/tiramisu/emails", end: false, label: EMAILS_NAV_LABEL, icon: MailWarning, keywords: "e-posta mail giden başarısız hata smtp ses bounce emails delivery" },
       { to: "/tiramisu/audit", end: false, label: "ad.audit", icon: ClipboardList, keywords: "denetim audit" },
       { to: "/tiramisu/veyra", end: false, label: VEYRA_NAV_LABEL, icon: Bot, keywords: "veyra asistan assistant ai yapay zeka sor" },
+      { to: "/tiramisu/temporary-accounts", end: false, label: ACCOUNTS_LABEL, icon: UserCog, internalOnly: true, keywords: "hesaplar hesap kullanıcı geçici şifre süre rol yönetici accounts users temporary password expiry role admin stajyer" },
       { to: "/tiramisu/pm2", end: false, label: PM2_LABEL, icon: Cpu, internalOnly: true, keywords: "pm2 servis process restart log" },
       { to: "/tiramisu/adopt", end: false, label: ADOPT_LABEL, icon: Link2, internalOnly: true, keywords: "bağla mevcut kaynak n8n glitchtip uptime kuma adopt link existing" },
       { to: "/tiramisu/public-apps", end: false, label: PUBLIC_APPS_LABEL, icon: Globe2, internalOnly: true, keywords: "dış ağ internet açık uygulama yayın alan adı public external exposure app.example.com" },

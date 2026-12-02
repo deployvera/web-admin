@@ -5,6 +5,8 @@ import type { InternalAccountStatus, Pm2Action, Pm2Item } from "../api/client";
 const DAY_MS = 86_400_000;
 
 /** Bitişe kalan tam gün sayısı; geçmişse 0 veya negatif. */
+export function daysLeft(expiresAt: string | null, now: number = Date.now()): number {
+  if (!expiresAt) return Infinity;
   const end = Date.parse(expiresAt);
   if (!Number.isFinite(end)) return 0;
   return Math.ceil((end - now) / DAY_MS);
@@ -12,6 +14,8 @@ const DAY_MS = 86_400_000;
 
 type Localized = { tr: string; en: string; de: string; fr: string; zh: string };
 
+export function expiryLabel(expiresAt: string | null, now: number = Date.now()): Localized {
+  if (!expiresAt) return { tr: "Süresiz", en: "No expiry", de: "Unbefristet", fr: "Sans expiration", zh: "永久" };
   const days = daysLeft(expiresAt, now);
   if (days <= 0) {
     return { tr: "süresi doldu", en: "expired", de: "abgelaufen", fr: "expiré", zh: "已过期" };

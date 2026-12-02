@@ -11,6 +11,12 @@ test("expiry labels count remaining days", () => {
   assert.equal(expiryLabel("2026-12-03T00:00:00Z", now).en, "1 day left");
 });
 
+test("permanent accounts have no expiry", () => {
+  assert.equal(expiryLabel(null, now).tr, "Süresiz");
+  assert.equal(expiryLabel(null, now).zh, "永久");
+  assert.equal(daysLeft(null, now), Infinity);
+});
+
 test("status tones", () => {
   assert.equal(accountStatusTone("ACTIVE"), "ok");
   assert.equal(accountStatusTone("EXPIRED"), "warn");
