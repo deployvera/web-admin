@@ -19,6 +19,8 @@ import { AdminShell } from "./admin-shell";
 import "../clientarea/com.css";
 import "../clientarea/client-panel.css";
 import "./admin.css";
+import { isInternalBlockedPath, isInternalOnlyPath } from "../lib/internal-access";
+import { internalMode as internalBuild } from "../lib/internal-mode";
 
 /**
  * Yönetim alanı.
@@ -243,6 +245,7 @@ export default function AdminLayout() {
     );
   }
 
+  if ((internalMode && isInternalBlockedPath(location.pathname)) || (!internalBuild && !internalMode && isInternalOnlyPath(location.pathname))) {
     return <Navigate to="/tiramisu" replace />;
   }
 

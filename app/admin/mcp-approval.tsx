@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { CheckCircle2, Clock3, ShieldAlert, XCircle } from "lucide-react";
@@ -14,6 +15,7 @@ import {
 } from "./mcp-approval";
 
 export function meta() {
+  return [{ title: brandName() }, { name: "robots", content: "noindex, nofollow" }];
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {

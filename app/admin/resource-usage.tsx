@@ -1,3 +1,4 @@
+import { brandName } from "../lib/brand";
 import { useState } from "react";
 import { Link } from "react-router";
 import { api, type ResourceUsagePoint } from "../api/client";
@@ -6,6 +7,7 @@ import { usePreferences } from "../i18n/context";
 import { Card, PageHeader, AsyncSection, RefreshButton, StatusBadge } from "../clientarea/ui";
 import { DateText } from "../components/datetime";
 
+export function meta() { return [{title:`Kaynak kullanımı — ${brandName()}`}]; }
 const fieldClass="min-w-0 max-w-full rounded-xl border border-panel-border bg-panel-card px-3 py-2.5 text-sm text-fg";
 function Graph({points,metric,label,unit}:{points:ResourceUsagePoint[];metric:"cpuPercent"|"memoryMb";label:string;unit:string}) {
   const {lang}=usePreferences();

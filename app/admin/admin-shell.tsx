@@ -4,6 +4,7 @@ import { adminUnlockMillisRemaining, api, clearAdminSecurity, hasValidAdminReaut
 import { forgetSession, readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
 import { LanguageSelect, ThemeToggle } from "../components/preference-controls";
+import { BRAND_NAME, LogoMark, LogoWordmark } from "../components/logo";
 import { CommandPalette } from "./command-palette";
 import { pendingCopy, usePendingTickets } from "./pending-tickets";
 import { abuseCopy } from "./abuse-signals";
@@ -228,6 +229,7 @@ export function AdminShell({
 
       <aside className="adm-sidebar" aria-label={t("ad.title")}>
         <div className="adm-sidebar-head">
+          <Link to="/tiramisu" className="adm-brand" data-egg-logo="" aria-label={`${BRAND_NAME} — ${t("ad.title")}`}>
             <LogoMark size={22} />
             <LogoWordmark className="adm-brand-word text-[17px]" />
           </Link>

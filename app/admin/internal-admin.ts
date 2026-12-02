@@ -1,0 +1,57 @@
+
+/** Internal Workspace yönetim sayfalarının saf yardımcıları (geçici hesaplar, PM2). */
+
+const DAY_MS = 86_400_000;
+
+/** Bitişe kalan tam gün sayısı; geçmişse 0 veya negatif. */
+  const end = Date.parse(expiresAt);
+  if (!Number.isFinite(end)) return 0;
+  return Math.ceil((end - now) / DAY_MS);
+}
+
+type Localized = { tr: string; en: string; de: string; fr: string; zh: string };
+
+  const days = daysLeft(expiresAt, now);
+  if (days <= 0) {
+    return { tr: "süresi doldu", en: "expired", de: "abgelaufen", fr: "expiré", zh: "已过期" };
+  }
+  return {
+    tr: `${days} gün kaldı`,
+    en: days === 1 ? "1 day left" : `${days} days left`,
+    de: days === 1 ? "noch 1 Tag" : `noch ${days} Tage`,
+    fr: days === 1 ? "1 jour restant" : `${days} jours restants`,
+    zh: `剩余 ${days} 天`,
+  };
+}
+
+export function accountStatusTone(status: InternalAccountStatus): "ok" | "warn" | "neutral" {
+  return status === "ACTIVE" ? "ok" : status === "EXPIRED" ? "warn" : "neutral";
+}
+
+export function pm2StatusTone(status: string): "ok" | "bad" | "neutral" {
+  if (status === "online") return "ok";
+  if (status === "errored") return "bad";
+  return "neutral";
+}
+
+export function formatUptime(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return "—";
+  const total = Math.floor(ms / 1000);
+  const d = Math.floor(total / 86_400);
+  const h = Math.floor((total % 86_400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  if (d > 0) return `${d}g ${h}s`;
+  if (h > 0) return `${h}s ${m}dk`;
+  if (m > 0) return `${m}dk`;
+  return `${total}sn`;
+}
+
+export const formatMemoryMb = (bytes: number) => (Number.isFinite(bytes) ? `${Math.round(bytes / 1_048_576)}` : "—");
+
+/** Seçilen tarihi (YYYY-MM-DD) o günün sonunda biten ISO zamanına çevirir (yerel saat). */
+export function endOfDayIso(date: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) return null;
+  const value = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 23, 59, 59);
+  return Number.isNaN(value.getTime()) ? null : value.toISOString();
+}
