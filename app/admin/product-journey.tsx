@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { internalMode } from "../lib/internal-mode";
 import { Activity, Clock3, RefreshCw, TriangleAlert, Users } from "lucide-react";
 import { api, type ProductJourneyReport, type ProductJourneyStep } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
@@ -17,6 +18,8 @@ const STEP_TR: Record<ProductJourneyStep, string> = {
   deployment_setup: "Dağıtım ayarları", deployment_creation: "Dağıtım oluşturma",
   build_start: "Derleme başlatma", first_live_deploy: "İlk canlı dağıtım", return_visit: "Geri dönüş",
 };
+/** Dahili kurulumda fiyat, paket seçimi, fatura ve ödeme aşamaları yoktur; huni tablosunda gösterilmez. */
+const INTERNAL_HIDDEN_STEPS = new Set<string>(["pricing", "plan_selection", "invoice", "payment"]);
 const FEEDBACK_TR: Record<string, string> = {
   price: "Fiyat", unclear: "Paket veya süreç belirsiz", trust: "Güven veya güvenlik",
   missing_feature: "Eksik özellik", technical: "Teknik sorun", not_ready: "Şimdi hazır değil", other: "Diğer",
@@ -73,6 +76,7 @@ export default function ProductJourney() {
               <table className="w-full min-w-[850px]">
                 <caption className="sr-only">20 ürün aşaması</caption>
                 <thead><tr className="border-b border-panel-border">{["Aşama", "Giren", "Deneyen", "Tamamlayan", "Hata", "Başarı", "Medyan süre"].map((label) => <th key={label} className="px-4 py-3.5 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-panel-muted">{label}</th>)}</tr></thead>
+                <tbody>{report.steps.filter((step) => !(internalMode && INTERNAL_HIDDEN_STEPS.has(step.step))).map((step) => {
                   const audience = Math.max(step.entered, step.attempted, step.completed, step.failed);
                   return <tr key={step.step} className="border-b border-panel-border last:border-0 hover:bg-panel-hover/40">
                     <td className="px-4 py-3"><div className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">{step.index}</span><div><p className="text-sm text-fg">{STEP_TR[step.step]}</p><p className="font-mono text-[10px] text-panel-muted">{step.step}</p></div></div></td>

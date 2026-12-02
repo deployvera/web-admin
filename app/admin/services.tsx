@@ -5,6 +5,8 @@ import { adminActionIntent, api, type AdminService } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
+import { internalMode } from "../lib/internal-mode";
+
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { isReauthCancelled, useReauth } from "./use-reauth";
