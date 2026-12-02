@@ -1,3 +1,4 @@
+import type { InternalAccountStatus, Pm2Action, Pm2Item } from "../api/client";
 
 /** Internal Workspace yönetim sayfalarının saf yardımcıları (geçici hesaplar, PM2). */
 
@@ -33,6 +34,28 @@ export function pm2StatusTone(status: string): "ok" | "bad" | "neutral" {
   if (status === "errored") return "bad";
   return "neutral";
 }
+
+/** Windows servisi durumu: Running yeşil, Stopped nötr, geçiş durumları (…Pending) nötr. */
+export function winsvcStatusTone(status: string): "ok" | "bad" | "neutral" {
+  return status === "Running" ? "ok" : "neutral";
+}
+
+export const itemKind = (item: Pm2Item): "pm2" | "winsvc" => (item.kind === "winsvc" ? "winsvc" : "pm2");
+
+export const itemKey = (item: Pm2Item): string => `${itemKind(item)}:${item.name}`;
+
+export const itemTone = (item: Pm2Item) => (itemKind(item) === "winsvc" ? winsvcStatusTone(item.status) : pm2StatusTone(item.status));
+
+export const itemRunning = (item: Pm2Item): boolean => (itemKind(item) === "winsvc" ? item.status === "Running" : item.status === "online");
+
+/** Satır başına sunulan eylemler: pm2 → restart, reload, stop|start; Windows servisi → restart, stop|start (reload yok). */
+export function itemActions(item: Pm2Item): Pm2Action[] {
+  const toggle: Pm2Action = itemRunning(item) ? "stop" : "start";
+  return itemKind(item) === "winsvc" ? ["restart", toggle] : ["restart", "reload", toggle];
+}
+
+/** Kesintiye yol açan eylemler onay ister. */
+export const actionNeedsConfirm = (action: Pm2Action): boolean => action === "restart" || action === "stop";
 
 export function formatUptime(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) return "—";
