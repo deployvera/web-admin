@@ -8,6 +8,7 @@ import { usePreferences } from "../i18n/context";
 import { brandName } from "../lib/brand";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
 import { ADOPT_LABEL } from "./admin-nav";
+import { ADMIN_USER_SUFFIX, KIND_LABEL, adoptUserOptions, canAdopt, defaultOwnerId, displayNameOrUndefined, resourceStatusTone, safeResourceLink, typeBadge } from "./adopt-resources";
 
 export function meta() {
   return [{ title: `${ADOPT_LABEL.tr} — ${brandName()}` }, { name: "robots", content: "noindex, nofollow" }];
@@ -39,8 +40,10 @@ const copy = {
 
 const toneClass = (tone: "ok" | "bad" | "neutral") => (tone === "ok" ? "bg-emerald-500" : tone === "bad" ? "bg-red-500" : "bg-zinc-500");
 
+function AdoptRow({ resource, users, defaultUserId, onDone, onError }: {
   resource: AdoptableResource;
   users: { id: string; label: string }[];
+  defaultUserId: string;
   onDone: () => Promise<void>;
   onError: (message: string) => void;
 }) {
@@ -49,6 +52,8 @@ const toneClass = (tone: "ok" | "bad" | "neutral") => (tone === "ok" ? "bg-emera
     const { code, key } = apiMessage(caught);
     return code === "ALREADY_ADOPTED" ? pick(copy.alreadyAdopted) : code === "DOMAIN_IN_USE" ? pick(copy.domainInUse) : t(key);
   };
+  const [picked, setPicked] = useState("");
+  const userId = picked || defaultUserId;
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const badge = typeBadge(resource);
@@ -78,6 +83,7 @@ const toneClass = (tone: "ok" | "bad" | "neutral") => (tone === "ok" ? "bg-emera
       <td>{href ? <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent hover:underline"><ExternalLink size={13} aria-hidden="true" />{new URL(href).host}</a> : "—"}</td>
       <td>
         <div className="flex flex-wrap items-center gap-2">
+          <select aria-label={pick(copy.user)} value={userId} onChange={(event) => setPicked(event.target.value)} className="adm-input min-w-48">
             <option value="">{pick(copy.userPlaceholder)}</option>
             {users.map((user) => <option key={user.id} value={user.id}>{user.label}</option>)}
           </select>
@@ -92,8 +98,11 @@ const toneClass = (tone: "ok" | "bad" | "neutral") => (tone === "ok" ? "bg-emera
 export default function AdoptResources() {
   const { pick, t } = usePreferences();
   const state = useApi(() => api.adminAdoptable(), []);
+  const usersState = useApi(async () => (await api.adminUsers("", "VERIFIED", 200)).users, []);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const adminSuffix = pick(ADMIN_USER_SUFFIX);
+  const users = useMemo(() => adoptUserOptions(usersState.data ?? [], adminSuffix), [usersState.data, adminSuffix]);
 
   const reload = async () => { await state.reload(); };
   const adopted = async () => { setError(""); setMessage(pick(copy.done)); await reload(); };
@@ -133,6 +142,7 @@ export default function AdoptResources() {
                       </tr>
                     </thead>
                     <tbody>
+                      {data.adoptable.map((resource) => <AdoptRow key={`${resource.kind}:${resource.uuid}`} resource={resource} users={users} defaultUserId={defaultUserId} onDone={adopted} onError={setError} />)}
                     </tbody>
                   </table>
                 </Card>

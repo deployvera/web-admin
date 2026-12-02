@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { KIND_LABEL, canAdopt, displayNameOrUndefined, resourceStatusTone, safeResourceLink, typeBadge, userOptionLabel, EXISTING_RESOURCE_LABEL, EXISTING_RESOURCE_HINT, ADMIN_USER_SUFFIX, adoptUserOptions, defaultOwnerId } from "../../app/admin/adopt-resources.ts";
 import { isInternalOnlyPath, isInternalBlockedPath } from "../../app/lib/internal-access.ts";
 
 const nav = readFileSync("app/admin/admin-nav.ts", "utf8");
@@ -48,4 +49,23 @@ test("display name, user label and safe link", () => {
 test("user detail shows the badge and hides delete for adopted rows; all locales present", () => {
   for (const lang of ["tr", "en", "de", "fr", "zh"]) assert.ok(EXISTING_RESOURCE_LABEL[lang] && EXISTING_RESOURCE_HINT[lang]);
   assert.match(readFileSync("app/api/client.ts", "utf8"), /adopted\?: boolean/);
+});
+
+test("owner picker lists active users incl. admins, sorted, admin labelled, current admin preselected", () => {
+  const users = [
+    { id: "u2", email: "zeynep@x.com", name: "Zeynep", surname: "Aydın", role: "user", status: "ACTIVE" },
+    { id: "u1", email: "ali@x.com", name: null, surname: null, role: "admin", status: "ACTIVE" },
+    { id: "u3", email: "old@x.com", name: "Old", surname: null, role: "user", status: "SUSPENDED" },
+    { id: "u4", email: "bora@x.com", name: "Bora", surname: null, role: "admin", status: "ACTIVE" },
+  ];
+  const options = adoptUserOptions(users, ADMIN_USER_SUFFIX.tr);
+  assert.deepEqual(options.map((o) => o.id), ["u1", "u4", "u2"]);
+  assert.match(options[0].label, /\(yönetici\)$/);
+  assert.doesNotMatch(options[2].label, /yönetici/);
+  assert.equal(defaultOwnerId(options, "u4"), "u4");
+  assert.equal(defaultOwnerId(options, "nope"), "");
+  assert.equal(defaultOwnerId(options, undefined), "");
+  for (const lang of ["tr", "en", "de", "fr", "zh"]) assert.ok(ADMIN_USER_SUFFIX[lang]);
+  const page = readFileSync("app/admin/adopt.tsx", "utf8");
+  assert.doesNotMatch(page, /role !== "admin"/);
 });
