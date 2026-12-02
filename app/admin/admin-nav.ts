@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Database,
   Globe2,
+  Link2,
   LayoutDashboard,
   LifeBuoy,
   LogIn,
@@ -60,6 +61,14 @@ export type AdminNavGroup = {
 
 };
 
+};
+
+export const ADOPT_LABEL: Localized = {
+  tr: "Mevcut kaynakları bağla",
+  en: "Link existing resources",
+  de: "Bestehende Ressourcen verknüpfen",
+  fr: "Lier des ressources existantes",
+  zh: "关联现有资源",
 };
 
 export const PM2_LABEL: Localized = {
