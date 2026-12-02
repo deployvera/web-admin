@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from "react";
 import { Cpu, RefreshCw, X } from "lucide-react";
 import { useApi, usePolling } from "../api/use-api";
 import { apiMessage } from "../api/errors";
@@ -7,6 +8,8 @@ import { brandName } from "../lib/brand";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
 import { actionNeedsConfirm, formatMemoryMb, formatUptime, itemActions, itemKey, itemKind, itemRunning, itemTone } from "./internal-admin";
 import { PM2_LABEL } from "./admin-nav";
+import { ADMIN_USER_SUFFIX } from "./adopt-resources";
+import { BULK_LABEL, NO_OWNER_LABEL, OWNER_COLUMN_LABEL, OWNER_PLACEHOLDER, bulkConfirmMessage, bulkItemCount, canBulkAssign, hostOffersKind, ownerSelectOptions, ownerValue } from "./pm2-owners";
 
 export function meta() {
   return [{ title: `${PM2_LABEL.tr} — ${brandName()}` }, { name: "robots", content: "noindex, nofollow" }];
@@ -40,6 +43,10 @@ const copy = {
   empty: { tr: "Bu makinede süreç veya servis bulunamadı", en: "No processes or services found on this host", de: "Keine Prozesse oder Dienste auf diesem Rechner", fr: "Aucun processus ni service sur cette machine", zh: "此主机上未找到进程或服务" },
   refresh: { tr: "Yenile", en: "Refresh", de: "Aktualisieren", fr: "Actualiser", zh: "刷新" },
   close: { tr: "Kapat", en: "Close", de: "Schließen", fr: "Fermer", zh: "关闭" },
+  ownerSaved: { tr: "Sahip güncellendi.", en: "Owner updated.", de: "Eigentümer aktualisiert.", fr: "Responsable mis à jour.", zh: "负责人已更新。" },
+  bulkDone: { tr: "Toplu atama tamamlandı.", en: "Bulk assignment done.", de: "Sammelzuweisung abgeschlossen.", fr: "Attribution groupée terminée.", zh: "批量分配完成。" },
+  bulkAssign: { tr: "Ata", en: "Assign", de: "Zuweisen", fr: "Attribuer", zh: "分配" },
+  cancel: { tr: "Vazgeç", en: "Cancel", de: "Abbrechen", fr: "Annuler", zh: "取消" },
   noLines: { tr: "(boş)", en: "(empty)", de: "(leer)", fr: "(vide)", zh: "（空）" },
 };
 
@@ -84,6 +91,13 @@ function HostView({ host }: { host: Pm2Host }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [logsFor, setLogsFor] = useState<Pm2Item | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [bulkKind, setBulkKind] = useState<Pm2Kind | null>(null);
+  const [bulkUser, setBulkUser] = useState("");
+  const usersState = useApi(async () => (await api.adminUsers("", "VERIFIED", 200)).users, []);
+  const adminSuffix = pick(ADMIN_USER_SUFFIX);
+  const baseOptions = useMemo(() => ownerSelectOptions(usersState.data ?? [], adminSuffix, null), [usersState.data, adminSuffix]);
+  const [ownerBusy, setOwnerBusy] = useState(false);
   // Sekme görünürken 10 sn'de bir yenilenir (usePolling gizli sekmeyi atlar).
   usePolling(() => void state.refresh(), 10_000, host.reachable);
 
@@ -102,6 +116,40 @@ function HostView({ host }: { host: Pm2Host }) {
     }
   };
 
+    setOwnerBusy(true);
+    setActionError(null);
+    setNotice(null);
+    try {
+      await state.reload();
+      setNotice(pick(copy.ownerSaved));
+    } catch (caught) {
+      setActionError(t(apiMessage(caught).key));
+    } finally {
+      setOwnerBusy(false);
+    }
+  };
+
+  const bulkAssign = async (kind: Pm2Kind) => {
+    const count = bulkItemCount(state.data ?? [], kind);
+    if (!canBulkAssign(bulkUser, count, ownerBusy)) return;
+    const label = baseOptions.find((option) => option.id === bulkUser)?.label ?? bulkUser;
+    if (!(await confirmAction(pick(bulkConfirmMessage(kind, count, label, host.name))))) return;
+    setOwnerBusy(true);
+    setActionError(null);
+    setNotice(null);
+    try {
+      await api.adminPm2BulkOwner(host.id, kind, bulkUser);
+      setBulkKind(null);
+      setBulkUser("");
+      await state.reload();
+      setNotice(pick(copy.bulkDone));
+    } catch (caught) {
+      setActionError(t(apiMessage(caught).key));
+    } finally {
+      setOwnerBusy(false);
+    }
+  };
+
   if (!host.reachable || state.error?.code === "PM2_BRIDGE_UNAVAILABLE") {
     return <EmptyState icon={<Cpu size={26} />} title={pick(copy.hostDownTitle)} description={pick(copy.hostDownHint)} />;
   }
@@ -109,6 +157,22 @@ function HostView({ host }: { host: Pm2Host }) {
   return (
     <div className="space-y-4">
       {actionError && <p role="alert" className="text-sm text-danger">{actionError}</p>}
+      {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        {(["pm2", "winsvc"] as const).filter((kind) => hostOffersKind(host.kinds, kind)).map((kind) => (
+          <button key={kind} type="button" className={`adm-btn ${bulkKind === kind ? "adm-btn-active" : ""}`} aria-expanded={bulkKind === kind} onClick={() => { setBulkKind(bulkKind === kind ? null : kind); setBulkUser(""); }}>{pick(BULK_LABEL[kind])}</button>
+        ))}
+      </div>
+      {bulkKind && (
+        <div role="group" aria-label={pick(BULK_LABEL[bulkKind])} className="flex flex-wrap items-center gap-2 rounded-lg border border-panel-border p-3">
+          <select aria-label={pick(OWNER_COLUMN_LABEL)} value={bulkUser} onChange={(event) => setBulkUser(event.target.value)} className="adm-input min-w-56">
+            <option value="">{pick(OWNER_PLACEHOLDER)}</option>
+            {baseOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select>
+          <button type="button" className="adm-btn adm-btn-active" disabled={!canBulkAssign(bulkUser, bulkItemCount(state.data ?? [], bulkKind), ownerBusy)} onClick={() => void bulkAssign(bulkKind)}>{pick(copy.bulkAssign)}</button>
+          <button type="button" className="adm-btn" onClick={() => { setBulkKind(null); setBulkUser(""); }}>{pick(copy.cancel)}</button>
+        </div>
+      )}
       <AsyncSection
         state={state}
         empty={{ when: (rows: Pm2Item[]) => rows.length === 0, render: <EmptyState icon={<Cpu size={26} />} title={pick(copy.empty)} description="" /> }}
@@ -120,6 +184,7 @@ function HostView({ host }: { host: Pm2Host }) {
               <thead>
                 <tr>
                   <th scope="col" aria-label={pick(copy.status)} className="w-8" />
+                  {[copy.name, copy.type, OWNER_COLUMN_LABEL, copy.status, copy.resources, copy.uptimeRestarts, copy.actions].map((label) => (
                     <th key={label.en} scope="col" className="text-left">{pick(label)}</th>
                   ))}
                 </tr>
@@ -129,6 +194,9 @@ function HostView({ host }: { host: Pm2Host }) {
                       <td>
                       </td>
                       <td><span className="adm-btn pointer-events-none" data-kind={kind}>{pick(kind === "winsvc" ? copy.typeWinsvc : copy.typePm2)}</span></td>
+                      <td>
+                        </select>
+                      </td>
                       <td>
                         </div>
                       </td>
