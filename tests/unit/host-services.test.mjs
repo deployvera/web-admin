@@ -115,3 +115,33 @@ test("API istemcisi: sahiplik ve kullanıcı uçları doğru yol ve yöntemle", 
   assert.match(errors, /HOST_SERVICE_NOT_FOUND/);
   assert.match(errors, /USER_NOT_ACTIVE/);
 });
+
+test("sunucu servisi kartları: durum rozeti, grup durumu ve değer biçimleri", async () => {
+  const { STATUS_PILL, groupTone, formatMemory, formatCpu, formatUptime } = await import("../../app/clientarea/host-services/host-services.ts");
+  for (const pill of Object.values(STATUS_PILL)) assert.ok(complete(pill.label));
+  assert.equal(STATUS_PILL.ok.tone, "green");
+  assert.equal(groupTone(["stopped", "online"]), "ok");
+  assert.equal(groupTone(["unknown", "unknown"]), "unknown");
+  assert.equal(groupTone(["errored", "stopped"]), "bad");
+  assert.equal(groupTone(["Stopped"]), "neutral");
+  assert.equal(formatMemory(150 * 1024 * 1024), "150 MB");
+  assert.equal(formatMemory(1.5 * 1024 ** 3), "1.5 GB");
+  assert.equal(formatMemory(null), "—");
+  assert.equal(formatCpu(12.34), "12.3%");
+  assert.equal(formatCpu(undefined), "—");
+  assert.equal(formatUptime(90 * 60_000), "1sa 30dk");
+  assert.equal(formatUptime(26 * 3600_000), "1g 2sa");
+  const { UPTIME_UNITS } = await import("../../app/clientarea/host-services/host-services.ts");
+  assert.equal(formatUptime(90 * 60_000, UPTIME_UNITS.en), "1h 30m");
+  assert.deepEqual(Object.keys(UPTIME_UNITS).sort(), [...LANGS].sort());
+  assert.equal(formatUptime(0), "—");
+});
+
+test("dağıtım sayfası sunucu servislerini yalnız Dahili kurulumda kart olarak gösterir", () => {
+  const page = readFileSync(new URL("../../app/clientarea/deployments/deployments.tsx", import.meta.url), "utf8");
+  assert.match(page, /internalMode && filter === "all" && <HostServiceCards query=\{query\} \/>/);
+  const cards = readFileSync(new URL("../../app/clientarea/host-services/host-service-cards.tsx", import.meta.url), "utf8");
+  assert.match(cards, /api\.myHostServiceAction\(host\.id, item\.kind, item\.name, action\)/);
+  assert.match(cards, /needsConfirm\(action\) && !\(await confirmAction/);
+  assert.match(cards, /if \(!hosts\.length\) return null;/);
+});
