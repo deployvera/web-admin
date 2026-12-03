@@ -20,6 +20,7 @@ import { AdminRuntimeLogs } from "./runtime-logs";
 import { safeExternalUrl } from "../lib/safe-external-url";
 import { countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
 import { UserIpAudit } from "./user-ip-audit";
+import { internalMode } from "../lib/internal-mode";
 
 const PAY_STATUS_KEYS = { SUCCEEDED: "st.succeeded", FAILED: "st.failed", PENDING: "st.pending", CANCELLED: "st.cancelled", REFUNDED: "st.refunded" } as const;
 /** Payment status through the shared st.* labels; unknown codes stay raw. */
@@ -35,6 +36,7 @@ const copy = {
   title: { tr: "Müşteri detayı", en: "Customer details",
  de: "Angaben zum Kunden",
  fr: "Détails du client", zh: "客户详情" },
+  leadInternal: { tr: "Hesap, proje, dağıtım ve erişim geçmişi tek yerde.", en: "Account, projects, deployments, and access history in one place.", de: "Konto, Projekte, Bereitstellungen und Zugriffshistorie an einem Ort.", fr: "Compte, projets, déploiements et historique d'accès en un seul endroit.", zh: "集中查看账户、项目、部署和访问历史。" },
   lead: { tr: "Hesap, hizmet, dağıtım, ödeme ve erişim geçmişi tek yerde.", en: "Account, services, deployments, payments, and access history in one place.",
  de: "Konto, Dienste, Bereitstellungen, Zahlungen und Zugriffshistorie an einem Ort.",
  fr: "Compte, services, déploiements, paiements et historique d'accès en un seul endroit.", zh: "集中查看账户、服务、部署、付款和访问历史。" },
@@ -196,6 +198,7 @@ export default function AdminUserDetail() {
     <div className="space-y-8">
       <Link to="/tiramisu/users" className="inline-flex items-center gap-2 text-sm text-panel-muted transition-colors hover:text-fg"><ArrowLeft size={16} />{pick(copy.back)}</Link>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{pick(copy.title)}</p><h1 className="mt-2 text-2xl tracking-[-0.035em] text-fg sm:text-3xl">{state.data?.user.email ?? pick(copy.title)}</h1><p className="mt-2 text-sm text-panel-muted">{pick(internalMode ? copy.leadInternal : copy.lead)}</p></div>
         <div className="flex flex-wrap gap-2"><Link to={`/tiramisu/users/${id}/deployments`} className="adm-btn"><Rocket size={13} />{pick({ tr: "Dağıtımları yapılandır", en: "Configure deployments", de: "Bereitstellungen konfigurieren", fr: "Configurer les déploiements", zh: "配置部署" })}</Link><RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} /></div>
       </div>
       {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
@@ -235,6 +238,7 @@ export default function AdminUserDetail() {
           <div className="flex flex-wrap gap-2 border-b border-panel-border pb-3">
             {([
               ["projects", `Projeler & Hizmetler (${data.deployments.length + data.services.length})`],
+              ...(internalMode ? [] : [["billing", `Faturalar & Ödemeler (${data.invoices.length})`] as const]),
               ["security", `Giriş, IP Geçmişi & Destek (${(data.audience?.ip_history?.length ?? 0) + data.logins.length})`],
               ["ip", pick({ tr: "IP Geçmişi", en: "IP history", de: "IP-Verlauf", fr: "Historique des IP", zh: "IP历史" })],
             ] as const).map(([key, label]) => (
@@ -258,10 +262,12 @@ export default function AdminUserDetail() {
               </Section>
 
               <Section title={pick(copy.services)} icon={Server}>
+                {!data.services.length ? <Empty label={pick(copy.empty)} /> : <div className="grid gap-3 lg:grid-cols-2">{data.services.map((service) => <Card key={service.id} className="p-5"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold text-fg">{service.label || (internalMode ? "DV-" + service.id.slice(0, 8).toUpperCase() : service.plan_name?.tr || service.plan_id)}</p>{!internalMode && <p className="mt-1 text-xs text-panel-muted">{service.plan_id} · {t(service.billing_cycle === "YEARLY" ? "sv.yearly" : "sv.monthly")}</p>}</div><StatusBadge status={service.status} /></div><div className="mt-4 flex items-center justify-between text-sm">{!internalMode && <span className="text-panel-muted">{pick(copy.renews)}: {service.period_ends_at ? <DateText value={service.period_ends_at} /> : "—"}</span>}{!internalMode && <span className="font-medium text-fg">{formatPrice(Number(service.unit_price), lang, service.currency)}</span>}</div>{service.status !== "TERMINATED" && <div className="mt-4 flex flex-wrap gap-2">{service.status === "SUSPENDED" || service.status === "CANCELLED" ? <button disabled={busy === service.id} onClick={() => void serviceAction(service, "ACTIVE")} className="adm-btn">{t("ad.activate")}</button> : <button disabled={busy === service.id} onClick={() => void serviceAction(service, "SUSPENDED")} className="adm-btn">{t("ad.suspend")}</button>}<button disabled={busy === service.id} onClick={() => void serviceAction(service, "TERMINATED")} className="adm-btn adm-btn-danger">{t("ad.terminate")}</button></div>}</Card>)}</div>}
               </Section>
             </>
           )}
 
+          {!internalMode && (tab === "all" || tab === "billing") && (
             <>
               <Section title={pick(copy.invoices)} icon={FileText}>
                 {!data.invoices.length ? <Empty label={pick(copy.empty)} /> : <Card className="overflow-hidden"><table className="w-full table-fixed text-sm [&_td]:break-words [&_th]:break-words"><thead><tr className="border-b border-panel-border text-left text-xs text-panel-muted"><th className="p-4">#</th><th className="p-4">{pick(copy.date)}</th><th className="p-4">{pick(copy.amount)}</th><th className="p-4">{pick(copy.result)}</th><th className="p-4">{pick(copy.paid)}</th></tr></thead><tbody>{data.invoices.map((invoice) => <tr key={invoice.id} className="border-b border-panel-border last:border-0"><td className="p-4 font-mono text-xs text-fg">{invoice.number}</td><td className="p-4 text-panel-muted"><DateText value={invoice.issued_at} /></td><td className="p-4 font-medium text-fg">{formatPrice(Number(invoice.total), lang, invoice.currency)}</td><td className="p-4"><StatusBadge status={invoice.status} /></td><td className="p-4 text-panel-muted">{invoice.paid_at ? <DateText value={invoice.paid_at} withTime /> : pick(copy.notPaid)}</td></tr>)}</tbody></table></Card>}

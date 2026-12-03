@@ -4,6 +4,8 @@ import {
   ClipboardList,
   Database,
   Globe2,
+  Link2,
+  Network,
   LayoutDashboard,
   LifeBuoy,
   LogIn,
@@ -14,6 +16,8 @@ import {
   Receipt,
   Rocket,
   Server,
+  UserCog,
+  Cpu,
   Smartphone,
   TrendingUp,
   Route as RouteIcon,
@@ -26,6 +30,7 @@ import { EMAILS_NAV_LABEL } from "./email-delivery";
 import { ABUSE_NAV_LABEL } from "./abuse-signals";
 import { ACTIVE_NAV_LABEL } from "./active-customers";
 import { VEYRA_NAV_LABEL } from "./veyra";
+import { isInternalBlockedPath } from "../lib/internal-access";
 
 /**
  * Yönetim menüsünün tek kaynağı. Kenar çubuğu, komut paleti ve üst çubuktaki
@@ -42,6 +47,8 @@ export type AdminNavItem = {
   icon: typeof Users;
   /** Fatura/paket gibi gelir sayfaları Internal modunda gizlenir. */
   revenue?: boolean;
+  /** Yalnız Internal kurulumunda görünür; diğer derlemelerde menüde ve paletle yoktur. */
+  internalOnly?: boolean;
   /** Kenar çubuğunda canlı sayı rozeti; değer `pending-tickets.ts` verisinden gelir. */
   badge?: "pendingTickets" | "abuseQuarantine";
   keywords?: string;
@@ -53,6 +60,44 @@ export type AdminNavGroup = {
   items: readonly AdminNavItem[];
 };
 
+export const ACCOUNTS_LABEL: Localized = {
+  tr: "Hesaplar",
+  en: "Accounts",
+  de: "Konten",
+  fr: "Comptes",
+  zh: "账户",
+};
+
+export const PUBLIC_APPS_LABEL: Localized = {
+  tr: "Dış ağa açık uygulamalar",
+  en: "Apps open to the external network",
+  de: "Für das externe Netz geöffnete Apps",
+  fr: "Applications ouvertes au réseau externe",
+  zh: "对外网开放的应用",
+};
+
+export const ADOPT_LABEL: Localized = {
+  tr: "Mevcut kaynakları bağla",
+  en: "Link existing resources",
+  de: "Bestehende Ressourcen verknüpfen",
+  fr: "Lier des ressources existantes",
+  zh: "关联现有资源",
+};
+
+export const PM2_LABEL: Localized = {
+  tr: "PM2 servisleri",
+  en: "PM2 services",
+  de: "PM2-Dienste",
+  fr: "Services PM2",
+  zh: "PM2 服务",
+};
+
+export const ACCESS_LABEL: Localized = {
+  tr: "Erişim haritası",
+  en: "Access map",
+  de: "Zugriffskarte",
+  fr: "Carte des accès",
+  zh: "访问地图",
 };
 
 export const AUDIENCE_LABEL: Localized = {
@@ -79,12 +124,14 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   },
   {
     items: [
-      { to: "/tiramisu/plans", end: false, label: "ad.plans", icon: Package, revenue: true, keywords: "paket plan fiyat" },
-    ],
-  },
-  {
-    items: [
-      { to: "/tiramisu/product-journey", end: false, label: "ad.productJourney", icon: RouteIcon, keywords: "ürün yolculuğu journey" },
+      { to: "/tiramisu/emails", end: false, label: EMAILS_NAV_LABEL, icon: MailWarning, keywords: "e-posta mail giden başarısız hata smtp ses bounce emails delivery" },
+      { to: "/tiramisu/audit", end: false, label: "ad.audit", icon: ClipboardList, keywords: "denetim audit" },
+      { to: "/tiramisu/veyra", end: false, label: VEYRA_NAV_LABEL, icon: Bot, keywords: "veyra asistan assistant ai yapay zeka sor" },
+      { to: "/tiramisu/temporary-accounts", end: false, label: ACCOUNTS_LABEL, icon: UserCog, internalOnly: true, keywords: "hesaplar hesap kullanıcı geçici şifre süre rol yönetici accounts users temporary password expiry role admin stajyer" },
+      { to: "/tiramisu/pm2", end: false, label: PM2_LABEL, icon: Cpu, internalOnly: true, keywords: "pm2 servis process restart log" },
+      { to: "/tiramisu/adopt", end: false, label: ADOPT_LABEL, icon: Link2, internalOnly: true, keywords: "bağla mevcut kaynak n8n glitchtip uptime kuma adopt link existing" },
+      { to: "/tiramisu/public-apps", end: false, label: PUBLIC_APPS_LABEL, icon: Globe2, internalOnly: true, keywords: "dış ağ internet açık uygulama yayın alan adı public external exposure app.example.com" },
+      { to: "/tiramisu/access", end: false, label: ACCESS_LABEL, icon: Network, internalOnly: true, keywords: "erişim haritası istatistik kim hangi proje ip vpn lan trafik access map statistics traffic who reached" },
     ],
   },
 ];
@@ -92,6 +139,9 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
 export function visibleAdminNav(internalMode: boolean) {
   return ADMIN_NAV.map((group) => ({
     ...group,
+    items: internalMode
+      ? group.items.filter((item) => !item.revenue && !isInternalBlockedPath(item.to))
+      : group.items.filter((item) => !item.internalOnly),
   })).filter((group) => group.items.length > 0);
 }
 

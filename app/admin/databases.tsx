@@ -6,6 +6,7 @@ import { api } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
+import { brandName } from "../lib/brand";
 import { AsyncSection, Card, EmptyState, MetricCard, PageHeader, RefreshButton, StatusBadge } from "../clientarea/ui";
 
 const copy = {
@@ -36,6 +37,7 @@ export default function AdminDatabases() {
     <PageHeader title={t("svc.databases")} description={pick(copy.lead)} action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />} />
     <AsyncSection state={state}>
       {(data) => <>
+        {data.platformLogsAvailable && <Card className="p-5"><h2 className="text-sm font-semibold text-fg">{brandName()} · PostgreSQL</h2><AdminDatabaseLogs /></Card>}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <MetricCard label={pick(copy.total)} value={data.total} icon={Database} tone="blue" />
           {Object.entries(data.engines).sort((a, b) => b[1] - a[1]).map(([technology, count]) => <MetricCard key={technology} label={engineName(technology)} value={count} icon={Database} tone="cyan" />)}

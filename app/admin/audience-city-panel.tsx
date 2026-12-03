@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { internalMode } from "../lib/internal-mode";
 import { Crosshair, MapPin, X } from "lucide-react";
 import { api, type AdminAudienceReport, type AdminCityDrilldown } from "../api/client";
 import { useApi } from "../api/use-api";
@@ -117,8 +118,10 @@ function CityDetails({ code, city, days, local }: { code: string; city: string; 
       )}
       {d && (
         <>
+          {!internalMode && <div className="grid grid-cols-2 gap-2">
             <Stat label={pick(COPY.free)} value={d.plans.free} />
             <Stat label={pick(COPY.paid)} value={d.plans.paid} />
+          </div>}
           <div className="grid grid-cols-2 gap-2 text-xs text-panel-muted">
             <p>{pick(COPY.first)}: {d.firstRegisteredAt ? <DateText value={d.firstRegisteredAt} className="text-fg" /> : "—"}</p>
             <p>{pick(COPY.last)}: {d.lastRegisteredAt ? <DateText value={d.lastRegisteredAt} className="text-fg" /> : "—"}</p>
@@ -140,6 +143,7 @@ function CityDetails({ code, city, days, local }: { code: string; city: string; 
                       <p className="truncate font-medium text-fg">{p.displayName || "—"}</p>
                       <p className="truncate text-panel-muted">{maskEmailDisplay(p.maskedEmail)}</p>
                       <p className="mt-0.5 text-panel-muted">
+                        <DateText value={p.registeredAt} />{!internalMode && ` · ${p.isPaid ? pick(COPY.paid) : pick(COPY.free)}${p.planId ? ` (${p.planId})` : ""}`} · {p.liveProjects} {pick(COPY.liveProjects)}
                       </p>
                     </div>
                     <Link to={`/tiramisu/users/${p.userId}`} className="shrink-0 whitespace-nowrap font-medium text-accent hover:underline">

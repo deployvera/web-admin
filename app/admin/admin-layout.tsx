@@ -15,10 +15,14 @@ import { unlockAdminArea } from "../api/admin-unlock";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
+import { PanelErrorShell } from "../components/panel-error-shell";
+import { brandName } from "../lib/brand";
 import { AdminShell } from "./admin-shell";
 import "../clientarea/com.css";
 import "../clientarea/client-panel.css";
 import "./admin.css";
+import { isInternalBlockedPath, isInternalOnlyPath } from "../lib/internal-access";
+import { internalMode as internalBuild } from "../lib/internal-mode";
 
 /**
  * Yönetim alanı.
@@ -36,7 +40,9 @@ import "./admin.css";
 
 type Access = "checking" | "needsMfa" | "locked" | "granted" | "denied";
 
+/** Kök ErrorBoundary'deki 404 ekranının aynısı (Dahili kurulumda herkese açık site çerçevesi yok). */
 function NotFound() {
+  return <PanelErrorShell brand={brandName()} lang={usePreferences().lang} notFound signedIn={readSessionHint() !== undefined} />;
 }
 
 export default function AdminLayout() {
@@ -243,6 +249,7 @@ export default function AdminLayout() {
     );
   }
 
+  if ((internalMode && isInternalBlockedPath(location.pathname)) || (!internalBuild && !internalMode && isInternalOnlyPath(location.pathname))) {
     return <Navigate to="/tiramisu" replace />;
   }
 
