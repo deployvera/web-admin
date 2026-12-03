@@ -149,8 +149,10 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
     <Modal title={pick(copy.create)} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4" noValidate>
         <label className="block text-xs font-medium text-panel-muted">{pick(copy.username)}
+          <input data-dialog-focus className={`${inputClass} mt-1.5`} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" autoCapitalize="none" maxLength={32} required />
         </label>
         <label className="block text-xs font-medium text-panel-muted">{pick(copy.name)}
+          <input className={`${inputClass} mt-1.5`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" maxLength={100} required />
         </label>
         <label className="block text-xs font-medium text-panel-muted">{pick(copy.email)}
           <input type="email" className={`${inputClass} mt-1.5`} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" maxLength={254} />
