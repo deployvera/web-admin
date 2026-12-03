@@ -6,6 +6,7 @@ import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton, StatusBadge } from "../clientarea/ui";
 import { AudienceWorldMap, countryFlag, languageBadgeInfo, SourceBadge } from "./audience-map";
+import { ProjectGeoMap } from "./project-geo-map";
 import { otherPagesNote, pageGroupLabel, visitorPathsView } from "./audience-pages";
 import { GrowthSection } from "./growth-funnel";
 import { conversionLine, growthCopy } from "./growth-report";
@@ -330,6 +331,8 @@ export default function AdminAudience() {
                   )}
                 </section>
               )}
+
+              {report.projectTraffic && report.projectTraffic.length > 0 && <ProjectGeoMap projects={report.projectTraffic} days={report.days} />}
 
               {report.projectTraffic && report.projectTraffic.length > 0 && (
                 <section className="space-y-3">
