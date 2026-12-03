@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Copy, UserCog } from "lucide-react";
 import type { Route } from "./+types/temporary-accounts";
+import { adminActionIntent, api, HostingApiError, type InternalAccount } from "../api/client";
 import { useApi } from "../api/use-api";
 import { apiMessage } from "../api/errors";
 import { DateText } from "../components/datetime";
@@ -10,6 +11,7 @@ import { brandName } from "../lib/brand";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
 import { accountStatusTone, endOfDayIso, expiryLabel } from "./internal-admin";
 import { ACCOUNTS_LABEL } from "./admin-nav";
+import { isReauthCancelled, useReauth } from "./use-reauth";
 
 export function meta() {
   return [{ title: `${ACCOUNTS_LABEL.tr} — ${brandName()}` }, { name: "robots", content: "noindex, nofollow" }];
@@ -101,6 +103,7 @@ const inputClass = "w-full rounded-xl border border-panel-border bg-panel-bg px-
 
 function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (account: InternalAccount, password: string) => void }) {
   const { pick, t } = usePreferences();
+  const { ensureReauth } = useReauth();
   const [username, setUsername] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -118,6 +121,8 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
     setPending(true);
     setError(null);
     try {
+      // Hesap açmak kimlik bilgisi üretir: işleme bağlı, tek kullanımlık doğrulama istenir.
+      await ensureReauth(adminActionIntent.internalAccountCreate());
       const result = await api.adminCreateInternalAccount({
         username: username.trim(),
         name: name.trim(),
@@ -127,6 +132,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
       });
       onCreated(result.account, result.temporaryPassword);
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       const code = caught instanceof HostingApiError ? caught.code : undefined;
       setError(
         code === "USERNAME_TAKEN" ? pick(copy.usernameTaken)
@@ -183,6 +189,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
 
 export default function Accounts() {
   const { pick, t } = usePreferences();
+  const { ensureReauth } = useReauth();
   const state = useApi(() => api.adminInternalAccounts().then((r) => r.accounts), []);
   const [creating, setCreating] = useState(false);
   const [reveal, setReveal] = useState<{ title: string; password: string } | null>(null);
@@ -196,6 +203,7 @@ export default function Accounts() {
       await task();
       await state.reload();
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       const code = caught instanceof HostingApiError ? caught.code : undefined;
       setActionError(code === "SELF_CHANGE_FORBIDDEN" ? pick(copy.selfChange) : t(apiMessage(caught).key));
     } finally {
@@ -261,6 +269,7 @@ export default function Accounts() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           {row.expiresAt && PRESETS.map((days) => (
                             <button key={days} type="button" className="adm-btn" disabled={busy === row.id || disabled} title={`${pick(copy.extend)} +${days} ${pick(copy.days)}`} aria-label={`${row.username}: ${pick(copy.extend)} +${days} ${pick(copy.days)}`}
+                              onClick={() => void run(row.id, async () => { await ensureReauth(adminActionIntent.internalAccountUpdate(row.id)); await api.adminUpdateInternalAccount(row.id, { extendDays: days }); })}>
                               +{days}
                             </button>
                           ))}
@@ -268,17 +277,20 @@ export default function Accounts() {
                             <button type="button" className="adm-btn" disabled={busy === row.id || disabled}
                               onClick={() => void (async () => {
                                 if (!(await confirmAction(pick(copy.confirmPermanent)))) return;
+                                await run(row.id, async () => { await ensureReauth(adminActionIntent.internalAccountUpdate(row.id)); await api.adminUpdateInternalAccount(row.id, { expiresAt: null }); });
                               })()}>{pick(copy.makePermanent)}</button>
                           )}
                           <button type="button" className="adm-btn" disabled={busy === row.id}
                             onClick={() => void (async () => {
                               const next = row.role === "admin" ? "user" : "admin";
                               if (!(await confirmAction(pick(copy.confirmRole)))) return;
+                              await run(row.id, async () => { await ensureReauth(adminActionIntent.internalAccountUpdate(row.id)); await api.adminUpdateInternalAccount(row.id, { role: next }); });
                             })()}>{pick(row.role === "admin" ? copy.makeUser : copy.makeAdmin)}</button>
                           <button type="button" className="adm-btn" disabled={busy === row.id || disabled}
                             onClick={() => void (async () => {
                               if (!(await confirmAction(pick(copy.confirmReset)))) return;
                               await run(row.id, async () => {
+                                await ensureReauth(adminActionIntent.internalAccountReset(row.id));
                                 const result = await api.adminResetInternalAccountPassword(row.id);
                                 setReveal({ title: `${pick(copy.passwordTitle)} — ${row.username}`, password: result.temporaryPassword });
                               });
@@ -286,6 +298,7 @@ export default function Accounts() {
                           <button type="button" className={`adm-btn ${disabled ? "" : "adm-btn-danger"}`} disabled={busy === row.id}
                             onClick={() => void (async () => {
                               if (!(await confirmAction(pick(disabled ? copy.confirmEnable : copy.confirmDisable)))) return;
+                              await run(row.id, async () => { await ensureReauth(adminActionIntent.internalAccountUpdate(row.id)); await api.adminUpdateInternalAccount(row.id, { disabled: !disabled }); });
                             })()}>{pick(disabled ? copy.enable : copy.disable)}</button>
                         </div>
                       </td>

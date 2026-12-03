@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Cpu, RefreshCw, X } from "lucide-react";
+import { adminActionIntent, api, type Pm2Action, type Pm2Host, type Pm2Item, type Pm2Kind } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { apiMessage } from "../api/errors";
 import { confirmAction } from "../components/confirmation-dialog";
@@ -8,6 +9,7 @@ import { brandName } from "../lib/brand";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
 import { actionNeedsConfirm, formatMemoryMb, formatUptime, itemActions, itemKey, itemKind, itemRunning, itemTone } from "./internal-admin";
 import { PM2_LABEL } from "./admin-nav";
+import { isReauthCancelled, useReauth } from "./use-reauth";
 import { ADMIN_USER_SUFFIX } from "./adopt-resources";
 import { BULK_LABEL, NO_OWNER_LABEL, OWNER_COLUMN_LABEL, OWNER_PLACEHOLDER, bulkConfirmMessage, bulkItemCount, canBulkAssign, hostOffersKind, ownerSelectOptions, ownerValue } from "./pm2-owners";
 
@@ -54,7 +56,6 @@ const copy = {
 function LogDrawer({ host, kind, name, onClose }: { host: string; kind: Pm2Kind; name: string; onClose: () => void }) {
   const { pick, t } = usePreferences();
   const [tab, setTab] = useState<"out" | "err">("out");
-  const state = useApi(() => api.adminPm2Logs(host, kind, name, 200), [host, kind, name]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -88,6 +89,7 @@ function LogDrawer({ host, kind, name, onClose }: { host: string; kind: Pm2Kind;
 
 function HostView({ host }: { host: Pm2Host }) {
   const { pick, t } = usePreferences();
+  const { ensureReauth } = useReauth();
   const state = useApi(async () => (await api.adminPm2Processes(host.id)).processes, [host.id]);
   const [busy, setBusy] = useState<string | null>(null);
   const [logsFor, setLogsFor] = useState<Pm2Item | null>(null);
@@ -108,9 +110,11 @@ function HostView({ host }: { host: Pm2Host }) {
     setBusy(key);
     setActionError(null);
     try {
+      await ensureReauth(adminActionIntent.pm2Action(item.name, action));
       await api.adminPm2Action(host.id, itemKind(item), item.name, action);
       await state.reload();
     } catch (caught) {
+      if (isReauthCancelled(caught)) return;
       setActionError(t(apiMessage(caught).key));
     } finally {
       setBusy(null);
