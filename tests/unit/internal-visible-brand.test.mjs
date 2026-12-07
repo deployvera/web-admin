@@ -98,6 +98,13 @@ test("Internal derlemesi marka adı içeren dosya adı üretmez ve herkese açı
   assert.deepEqual(names.filter((n) => FORBIDDEN_NAME.test(n)), []);
   // Landing ve pazarlama parçaları pakete girmez (routes.ts Internal süzgeci).
   assert.deepEqual(names.filter((n) => /^(landing|docker-hosting|vercel-alternat|supabase|blog-post)/.test(n)), []);
+  // Yalnız asset adları değil: build/client altındaki HER dosyanın yolu (public/brand/** dahil) marka adı taşımaz.
+  const everyPath = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? everyPath(join(dir, e.name)) : [join(dir, e.name)]));
+  const all = everyPath("build/client");
+  assert.deepEqual(all.filter((p) => FORBIDDEN_NAME.test(p)), []);
+  // Internal'nın kullandığı varlıklar paketlenmiş kalır.
+  assert.ok(all.includes(join("build/client", "brand/internal/mark.svg")), "brand/internal/mark.svg paketten çıkmamalı");
+  assert.ok(all.includes(join("build/client", "brand/art/glass-field.svg")), "giriş ekranı arka planı paketten çıkmamalı");
   const html = readdirSync("build/client").filter((n) => n.endsWith(".html"));
   for (const f of html) assert.doesNotMatch(readFileSync(join("build/client", f), "utf8"), FORBIDDEN_NAME);
 });
