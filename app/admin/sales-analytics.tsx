@@ -4,6 +4,7 @@ import type { AdminOverviewFx, AdminRevenueMonth } from "../api/client";
 import { Card } from "../clientarea/ui";
 import { formatPrice } from "../data/plans";
 import { usePreferences } from "../i18n/context";
+import { revenueAmount, sumRevenue, type RevenueBasis } from "./net-revenue";
 
 const copy = {
   title: { tr: "Satış performansı", en: "Sales performance",
@@ -33,6 +34,13 @@ const copy = {
   chartLabel: { tr: "Aylara göre tahsil edilen ciro çizgi grafiği", en: "Line chart of paid revenue by month",
  de: "Liniendiagramm der bezahlten Einnahmen pro Monat",
  fr: "Tableau linéaire des recettes payées par mois", zh: "按月统计的已付款收入折线图" },
+};
+
+const basisCopy = {
+  grossTotal: { tr: "Brüt tahsilat (KDV dahil)", en: "Gross collected (incl. VAT)", de: "Brutto eingenommen (inkl. MwSt.)", fr: "Encaissé brut (TVA incluse)", zh: "收款总额（含增值税）" },
+  net: { tr: "Net", en: "Net", de: "Netto", fr: "Net", zh: "净额" },
+  gross: { tr: "Brüt", en: "Gross", de: "Brutto", fr: "Brut", zh: "总额" },
+  vat: { tr: "KDV", en: "VAT", de: "MwSt.", fr: "TVA", zh: "增值税" },
 };
 
 const number = (value: string | number | null | undefined) => Number(value ?? 0) || 0;
@@ -67,6 +75,7 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
   const currencies = useMemo(() => [...new Set(rows.map((row) => row.currency))].sort(), [rows]);
   const [currency, setCurrency] = useState(currencies[0] ?? "TRY");
   const [period, setPeriod] = useState<6 | 12>(12);
+  const [basis, setBasis] = useState<RevenueBasis>("net");
 
   useEffect(() => {
     if (currencies.length && !currencies.includes(currency)) setCurrency(currencies[0]);
@@ -82,9 +91,11 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
       const row = byMonth.get(monthKey(date));
       return {
         date,
+        revenue: row ? revenueAmount(row, basis) : 0,
         orders: number(row?.invoice_count),
       };
     });
+  }, [rows, currency, period, basis]);
 
   const combinedPeriod = useMemo(() => {
     if (!fx || !fx.usdToTry) return null;
@@ -93,6 +104,7 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
     let totalUsd = 0;
     for (const row of rows) {
       if (!allowedMonths.has(monthKey(monthStart(row.month)))) continue;
+      const amt = revenueAmount(row, basis);
       if (row.currency === "TRY") {
         totalTry += amt;
         totalUsd += amt / fx.usdToTry;
@@ -108,7 +120,12 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
       totalTry: Math.round(totalTry * 100) / 100,
       totalUsd: Math.round(totalUsd * 100) / 100,
     };
+  }, [rows, period, fx, basis]);
 
+  const breakdown = useMemo(() => {
+    const allowedMonths = new Set(monthRange(period).map(monthKey));
+    return sumRevenue(rows.filter((row) => row.currency === currency && allowedMonths.has(monthKey(monthStart(row.month)))));
+  }, [rows, currency, period]);
   const total = series.reduce((sum, point) => sum + point.revenue, 0);
   const orders = series.reduce((sum, point) => sum + point.orders, 0);
   const averageOrder = orders ? total / orders : 0;
@@ -139,6 +156,7 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
             <BarChart3 size={18} className="text-accent" />
             <h2 className="text-sm font-semibold text-fg">{pick(copy.title)}</h2>
           </div>
+          <p className="mt-1.5 text-xs text-panel-muted">{pick(basis === "net" ? basisCopy.netLead : copy.lead)}</p>
           {combinedPeriod && fx && (
             <p className="mt-2 inline-flex flex-wrap items-center gap-2 rounded-lg border border-accent/25 bg-accent/8 px-2.5 py-1 text-xs font-medium text-fg">
               <span>{pick({ tr: `${period} aylık birleşik toplam`, en: `${period}-month consolidated total`, de: `${period}-Monats-Gesamtumsatz`, fr: `Total consolidé sur ${period} mois`, zh: `${period} 个月合并总收入` })}:</span>
@@ -151,6 +169,9 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
           {currencies.map((item) => (
             <button key={item} type="button" onClick={() => setCurrency(item)} className={`adm-btn ${currency === item ? "adm-btn-active" : ""}`}>{item}</button>
           ))}
+          {(["net", "gross"] as const).map((item) => (
+            <button key={item} type="button" onClick={() => setBasis(item)} className={`adm-btn ${basis === item ? "adm-btn-active" : ""}`}>{pick(basisCopy[item])}</button>
+          ))}
           {([6, 12] as const).map((item) => (
             <button key={item} type="button" onClick={() => setPeriod(item)} className={`adm-btn ${period === item ? "adm-btn-active" : ""}`}>{item} {pick({ tr: "ay", en: "mo",
  de: "Mon.",
@@ -161,6 +182,7 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
 
       <div className="grid grid-cols-2 gap-px bg-panel-border lg:grid-cols-4">
         {[
+          { icon: Sigma, label: pick(basis === "net" ? basisCopy.netTotal : basisCopy.grossTotal), value: formatPrice(total, lang, currency), tone: "text-accent" },
           { icon: Receipt, label: pick(copy.average), value: formatPrice(averageOrder, lang, currency), tone: "text-fg-subtle" },
           { icon: Receipt, label: pick(copy.orders), value: String(orders), tone: "text-fg-subtle" },
           { icon: CalendarDays, label: pick(copy.best), value: best && best.revenue > 0 ? best.date.toLocaleDateString(lang, { month: "long", year: "numeric", timeZone: "UTC" }) : "—", tone: "text-fg-subtle" },
@@ -172,6 +194,16 @@ export function SalesAnalytics({ rows, fx }: { rows: AdminRevenueMonth[]; fx?: A
           </div>
         ))}
       </div>
+
+      {breakdown.gross > 0 && (
+        <p className="border-t border-panel-border px-5 py-3 text-xs text-panel-muted sm:px-6">
+          <span className="font-medium text-fg">{pick(basisCopy.gross)} {formatPrice(breakdown.gross, lang, currency)}</span>
+          {" − "}{pick(basisCopy.vat)} {formatPrice(breakdown.tax, lang, currency)}
+          {breakdown.fee > 0 && <>{" − "}{pick(basisCopy.fee)} {formatPrice(breakdown.fee, lang, currency)}</>}
+          {" = "}<span className="font-medium text-accent">{pick(basisCopy.net)} {formatPrice(breakdown.net, lang, currency)}</span>
+          {breakdown.fee > 0 && <span className="block pt-1 text-[11px]">{pick(basisCopy.feeNote)}</span>}
+        </p>
+      )}
 
       <div className="p-4 sm:p-6">
         {!hasRevenue ? <div className="flex min-h-64 items-center justify-center rounded-xl border border-dashed border-panel-border text-sm text-panel-muted">{pick(copy.noData)}</div> : (
