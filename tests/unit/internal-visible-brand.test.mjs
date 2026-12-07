@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
 
 // Internal kurulumunda ulaşılabilen ekranlar. Yasak sözcükler görünür metinde ancak marka yardımcısından geçerek yer alabilir.
@@ -75,4 +76,28 @@ test("allowlist girdileri gerçekten bir dosyaya ve metne karşılık gelir", ()
     assert.ok(reason.length > 10);
     assert.ok(readFileSync(file, "utf8").includes(part), `${file} içinde ${part} yok`);
   }
+});
+
+// Tarayıcıya giden dosya adları (modulepreload, script src, manifest) marka adı taşımaz.
+const FORBIDDEN_NAME = /deployvera|veyra|vera/i;
+
+test("kaynak görsel dosya adları marka adı taşımaz", () => {
+  const names = readdirSync("app/assets").filter((n) => FORBIDDEN_NAME.test(n));
+  assert.deepEqual(names, []);
+});
+
+test("Internal derlemesi marka adı içeren dosya adı üretmez ve herkese açık site rotalarını paketlemez", () => {
+  const result = spawnSync("npx", ["react-router", "build"], {
+    env: { ...process.env, VITE_INTERNAL_MODE: "true", VITE_CONFIG_NATIVE_IGNORE_WARNING: "true" },
+    encoding: "utf8",
+    timeout: 240_000,
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const names = readdirSync("build/client/assets");
+  assert.ok(names.length > 20, "derleme çıktısı boş");
+  assert.deepEqual(names.filter((n) => FORBIDDEN_NAME.test(n)), []);
+  // Landing ve pazarlama parçaları pakete girmez (routes.ts Internal süzgeci).
+  assert.deepEqual(names.filter((n) => /^(landing|docker-hosting|vercel-alternat|supabase|blog-post)/.test(n)), []);
+  const html = readdirSync("build/client").filter((n) => n.endsWith(".html"));
+  for (const f of html) assert.doesNotMatch(readFileSync(join("build/client", f), "utf8"), FORBIDDEN_NAME);
 });
