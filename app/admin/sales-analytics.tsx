@@ -37,10 +37,18 @@ const copy = {
 };
 
 const basisCopy = {
+  netLead: { tr: "X ekseni ayı, Y ekseni net geliri gösterir: tahsilat eksi KDV eksi Paddle komisyonu.", en: "The X axis shows the month and the Y axis shows net revenue: collected minus VAT minus the Paddle fee.",
+ de: "Die X-Achse zeigt den Monat, die Y-Achse den Nettoumsatz: Einnahmen minus MwSt. minus Paddle-Gebühr.",
+ fr: "L'axe des X indique le mois, l'axe des Y le revenu net : encaissé moins TVA moins frais Paddle.", zh: "X 轴为月份，Y 轴为净收入：收款减增值税减 Paddle 手续费。" },
+  netTotal: { tr: "Net gelir", en: "Net revenue", de: "Nettoumsatz", fr: "Revenu net", zh: "净收入" },
   grossTotal: { tr: "Brüt tahsilat (KDV dahil)", en: "Gross collected (incl. VAT)", de: "Brutto eingenommen (inkl. MwSt.)", fr: "Encaissé brut (TVA incluse)", zh: "收款总额（含增值税）" },
   net: { tr: "Net", en: "Net", de: "Netto", fr: "Net", zh: "净额" },
   gross: { tr: "Brüt", en: "Gross", de: "Brutto", fr: "Brut", zh: "总额" },
   vat: { tr: "KDV", en: "VAT", de: "MwSt.", fr: "TVA", zh: "增值税" },
+  fee: { tr: "Paddle komisyonu", en: "Paddle fee", de: "Paddle-Gebühr", fr: "Frais Paddle", zh: "Paddle 手续费" },
+  feeNote: { tr: "Paddle kaydı olan faturalarda gerçek komisyon; olmayanlarda %5 + 50 sent tahmini (yalnız USD/EUR).", en: "Actual fee for invoices linked to Paddle; for others estimated at 5% + 50 cents (USD/EUR only).",
+ de: "Tatsächliche Gebühr bei mit Paddle verknüpften Rechnungen, sonst 5 % + 50 Cent geschätzt (nur USD/EUR).",
+ fr: "Frais réels pour les factures liées à Paddle, sinon estimés à 5 % + 50 centimes (USD/EUR seulement).", zh: "已关联 Paddle 的发票使用实际手续费，其余按 5% + 50 美分估算（仅 USD/EUR）。" },
 };
 
 const number = (value: string | number | null | undefined) => Number(value ?? 0) || 0;

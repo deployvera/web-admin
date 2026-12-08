@@ -26,3 +26,12 @@ test('sums rows without floating point drift', () => {
   ]);
   assert.deepEqual(total, { gross: 55.1, tax: 9.18, fee: 3.76, net: 42.16 });
 });
+
+test('current month payout is Paddle\'s own net and falls back to null when any invoice is not linked', async () => {
+  const { currentMonthPayout } = await import('../../app/admin/net-revenue.ts');
+  const now = new Date('2026-12-08T10:00:00Z');
+  const linked = [{ month: '2026-12-01T00:00:00Z', payout_currency: 'USD', payout_earnings: '19.95' }];
+  assert.deepEqual(currentMonthPayout(linked, now), { currency: 'USD', amount: 19.95 });
+  assert.equal(currentMonthPayout([{ month: '2026-12-01T00:00:00Z', payout_currency: null, payout_earnings: null }], now), null);
+  assert.equal(currentMonthPayout([{ month: '2026-11-01T00:00:00Z', payout_currency: 'USD', payout_earnings: '5' }], now), null);
+});
