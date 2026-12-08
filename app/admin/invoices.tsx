@@ -24,6 +24,7 @@ export default function AdminInvoices() {
   const filter = invoiceFilterFrom(searchParams.get("status"));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
+  const [refundRequested, setRefundRequested] = useState(false);
   const state = useApi(
     () => api.adminInvoices(filter === "OVERDUE" ? "UNPAID" : filter ?? undefined).then((r) => r.invoices),
     [filter],
@@ -107,8 +108,11 @@ export default function AdminInvoices() {
     if (!(await confirmAction(t("ad.refundInvoiceConfirm", { number: row.number })))) return;
     setBusy(row.id);
     setError(null);
+    setRefundRequested(false);
     try {
       await ensureReauth(adminActionIntent.invoiceRefund(row.id));
+      const result = await api.adminRefundInvoice(row.id);
+      if (result.status === "Refund requested") setRefundRequested(true);
       await state.reload();
     } catch (caught) {
       if (isReauthCancelled(caught)) return;
@@ -127,6 +131,7 @@ export default function AdminInvoices() {
 
 
       {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
+      {refundRequested && <p className="text-sm text-fg-muted" role="status">{t("ad.refundRequested")}</p>}
 
       <AsyncSection
         state={state}
