@@ -1,4 +1,5 @@
 import { AdminDatabaseLogs } from "./database-logs";
+import { AdminDatabaseConnect } from "./database-connect";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Database, Search } from "lucide-react";
@@ -50,6 +51,7 @@ export default function AdminDatabases() {
           <caption className="sr-only">{t("svc.databases")}</caption>
           <thead><tr className="border-b border-panel-border">{[t("svc.databaseName"), t("ad.colCustomer"), t("svc.databaseEngine"), pick(copy.source), t("pa.colStatus"), t("ad.colCreatedAt")].map((label) => <th key={label} scope="col" className="px-4 py-3.5 text-xs font-semibold text-panel-muted">{label}</th>)}</tr></thead>
           <tbody>{filtered.map((row) => <tr key={`${row.source}-${row.id}`} className="border-b border-panel-border last:border-0 hover:bg-panel-hover/40">
+            <th scope="row" className="px-4 py-3.5 font-medium text-fg">{row.name}{row.source === "MANAGED" && <><AdminDatabaseLogs id={row.id} /><AdminDatabaseConnect id={row.id} /></>}</th>
             <td className="px-4 py-3.5"><Link to={`/tiramisu/users/${row.user_id}`} className="break-all text-panel-muted hover:text-accent">{row.user_email}</Link></td>
             <td className="px-4 py-3.5 text-panel-muted">{engineName(row.engine)}</td>
             <td className="px-4 py-3.5 text-panel-muted">{row.deployment_id ? <Link to={`/tiramisu/deployments/${row.deployment_id}`} className="hover:text-accent">{row.deployment_name}</Link> : pick(row.source === "MANAGED" ? copy.managed : copy.connection)}{row.service_label && <span className="mt-1 block text-xs">{row.service_label}</span>}</td>
