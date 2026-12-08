@@ -41,6 +41,7 @@ const behavior = (enabled: boolean, measurement: Record<string, unknown>) => ({
   enabled, measurement,
   report: { days: 30, generatedAt: '2026-11-23T08:00:00Z', totals: { pageViews: 0, sessions: 0, newSessions: 0, returningSessions: 0 }, funnel: { landing: 0, register: 0, signedUp: 0 }, firstDeploys: 0, topPages: [], topSources: [], topElements: [], clickedBeforeSignup: [], heatPaths: [], heat: [] },
 });
+const measurement = { policyVersion: 'measurement-2026-12-08', policyUpdatedOn: '2026-12-08', accountConsentCurrent: 3, accountConsentNeedsRenewal: 41, accountsWithAnyChoice: 44, lastEventAt: null, events: 0, sessions: 0 };
 
 async function unlock(page: Page) {
 }

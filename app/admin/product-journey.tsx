@@ -17,6 +17,9 @@ const STEP_TR: Record<ProductJourneyStep, string> = {
   payment: "Ödeme", source_connection: "Git kaynağı bağlama", repository_selection: "Depo seçimi",
   deployment_setup: "Dağıtım ayarları", deployment_creation: "Dağıtım oluşturma",
   build_start: "Derleme başlatma", first_live_deploy: "İlk canlı dağıtım", return_visit: "Geri dönüş",
+  // Tepki ölçümü: entered = gösterildi/açıldı, attempted = tıklandı, completed = tamamlandı, left = vazgeçildi, failed = sürtünme.
+  upgrade_prompt: "Yükseltme önerisi (gösterildi/tıklandı)", limit_warning: "Limit uyarısı (gösterildi/tıklandı)",
+  checkout: "Ödeme penceresi (açıldı/tamamlandı/terk)", cancellation: "İptal", friction: "Sürtünme (art arda tıklama)",
 };
 /** Dahili kurulumda fiyat, paket seçimi, fatura ve ödeme aşamaları yoktur; huni tablosunda gösterilmez. */
 const INTERNAL_HIDDEN_STEPS = new Set<string>(["pricing", "plan_selection", "invoice", "payment"]);
@@ -50,6 +53,7 @@ export default function ProductJourney() {
   };
   usePolling(() => void state.refresh(), 30_000);
   const copy = {
+    title: pick({ tr: "25 adımlı kullanıcı yolculuğu", en: "25-step user journey", de: "25-stufige Benutzerreise", fr: "Parcours utilisateur en 25 étapes", zh: "25 步用户旅程" }),
     lead: pick({ tr: "Kullanıcının nerede ilerlediğini, ne kadar vakit harcadığını ve hangi aşamada kaldığını gösterir.", en: "See how far users progress, how long steps take, and where they stop.", de: "Zeigt Fortschritt, Dauer und Abbruchpunkte.", fr: "Affiche la progression, la durée et les points de blocage.", zh: "查看用户进度、耗时和停留步骤。" }),
   };
 

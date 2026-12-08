@@ -32,14 +32,17 @@ test("band tones", () => {
 });
 
 test("behaviour page notice: off, empty after policy update with consent count, ok", () => {
+  const m = { enabled: true, policyUpdatedOn: "2026-12-08", policyVersion: "measurement-2026-12-08", accountConsentCurrent: 3, accountConsentNeedsRenewal: 41, accountsWithAnyChoice: 44, lastEventAt: null, events: 0, sessions: 0 };
   const off = measurementNotice(m, false, false, "tr");
   assert.equal(off.kind, "off");
   assert.match(off.text, /VISITOR_BEHAVIOR_ENABLED/);
   const empty = measurementNotice(m, true, false, "tr");
   assert.equal(empty.kind, "empty");
+  assert.match(empty.text, /2026-12-08 tarihinde güncellendi/);
   assert.match(empty.text, /onay veren hesaplı kullanıcı: 3/);
   assert.match(empty.text, /yenilenmesi gereken: 41/);
   for (const lang of LANGS) assert.doesNotMatch(measurementNotice(m, true, false, lang).text, /\{(date|n|m)\}/, lang);
   assert.equal(measurementNotice(m, true, true, "en").kind, "ok");
+  assert.equal(measurementNotice({ ...m, lastEventAt: "2026-12-09T10:00:00Z" }, true, true, "en").lastEventAt, "2026-12-09T10:00:00Z");
   assert.doesNotMatch(measurementNotice(null, true, false, "de").text, /\{n\}/, "missing status still renders without placeholders");
 });
