@@ -84,6 +84,17 @@ const ACTIONS: Record<McpApprovalAction, { label: Localized; description: Locali
     },
     danger: true,
   },
+  send_error_tracking_announcement: {
+    label: { tr: "Hata takibi duyurusu gönder", en: "Send error tracking announcement", de: "Ankündigung zur Fehlerverfolgung senden", fr: "Envoyer l’annonce du suivi des erreurs", zh: "发送错误追踪公告" },
+    description: {
+      tr: "Aşağıdaki sabit duyuru e-postası, özelliğe erişimi olan (ücretli veya deneme) listelenen müşterilere gönderilir. Alıcıları ve metni göndermeden önce tamamen okuyun. Gönderim anında uygunluk yeniden denetlenir.",
+      en: "The fixed announcement email below is sent to the listed customers who have the feature (paid or trial). Read the recipients and the text in full before approving. Eligibility is re-checked at send time.",
+      de: "Die folgende feste Ankündigungs-E-Mail wird an die aufgeführten Kunden gesendet, die die Funktion nutzen können (bezahlt oder Test). Lesen Sie Empfänger und Text vollständig, bevor Sie genehmigen. Die Berechtigung wird beim Senden erneut geprüft.",
+      fr: "L’e-mail d’annonce fixe ci-dessous est envoyé aux clients listés qui ont accès à la fonctionnalité (payant ou essai). Lisez les destinataires et le texte en entier avant d’approuver. L’éligibilité est revérifiée à l’envoi.",
+      zh: "以下固定公告邮件将发送给列出的、可使用该功能的客户（付费或试用）。批准前请完整阅读收件人和正文。发送时会重新检查资格。",
+    },
+    danger: true,
+  },
 };
 
 const UNKNOWN_ACTION = {
@@ -119,6 +130,7 @@ export type OfferDisplay = { sender: OfferSender | null; recipients: OfferRecipi
  * alıcı listesi ya da metin eksikse onay verilemez. Metinler düz metin olarak gösterilir (HTML yorumlanmaz).
  */
 export function offerDisplay(approval: Pick<AdminMcpApproval, "action" | "payload">): OfferDisplay | null {
+  if (approval.action !== "send_upgrade_offer" && approval.action !== "send_error_tracking_announcement") return null;
   const d = approval.payload?.display as { sender?: unknown; recipients?: unknown; preview?: unknown; skipped?: unknown } | undefined;
   const str = (v: unknown) => (typeof v === "string" ? v : "");
   const recipients = Array.isArray(d?.recipients)

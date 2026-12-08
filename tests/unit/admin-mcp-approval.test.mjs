@@ -16,6 +16,7 @@ test("approval ids: only apr_admin_* (customer apr_* ids are not accepted here)"
 });
 
 test("every known action has a label and description in all five languages", () => {
+  for (const action of ["redeploy_deployment", "restart_deployment", "cancel_build", "reply_ticket", "send_upgrade_offer", "send_error_tracking_announcement", "nonsense"]) {
     const info = m.mcpActionInfo(action);
     for (const field of [info.label, info.description]) {
       for (const lang of ["tr", "en", "de", "fr", "zh"]) assert.ok(field[lang]?.length > 1, `${action}.${lang}`);
