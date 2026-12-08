@@ -209,6 +209,11 @@ export function CommandPalette({ open, onClose, internalMode }: { open: boolean;
           })}
           {entries.length === 0 && userState !== "loading" && <li className="adm-palette-empty" role="presentation">{pick(copy.empty)}</li>}
         </ul>
+        {userState === "loading" && (
+          <div className="relative h-0.5 overflow-hidden bg-panel-border" aria-hidden="true">
+            <div className="dw-sweep absolute inset-y-0 left-0 bg-accent" />
+          </div>
+        )}
         <div className="adm-palette-foot" aria-live="polite">
           <span>{userState === "loading" ? pick(copy.searching) : userState === "error" ? pick(copy.userError) : pick(copy.hints)}</span>
         </div>
