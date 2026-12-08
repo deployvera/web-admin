@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PlugZap } from "lucide-react";
+import { adminActionIntent, api } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { isReauthCancelled, useReauth } from "./use-reauth";
@@ -26,6 +27,7 @@ export function AdminDatabaseConnect({ id }: { id: string }) {
     if (tab) tab.opener = null;
     setPending(true);
     try {
+      await ensureReauth(adminActionIntent.managedDatabaseSession(id));
       const { url } = await api.adminManagedDatabaseSession(id);
       if (tab) tab.location.href = url;
       else window.open(url, "_blank", "noopener,noreferrer");
