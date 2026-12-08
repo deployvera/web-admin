@@ -28,6 +28,7 @@ const SKIP = [
   "app/clientarea/domains/domain-register.tsx", // /clientarea/domains/register engelli
   "app/clientarea/dashboard/referral-card.tsx", // yalnızca !internalMode ile çizilir (dashboard.tsx; kapı denetimi aşağıda)
   "app/clientarea/upgrade-link.tsx", // yalnızca !internalMode kapılı çağrılardan kullanılır (aşağıdaki kapı denetimi sınar)
+  "app/clientarea/services/error-tracking", // hata takibi kartı: service-detail.tsx'te yalnızca !internalMode ile çizilir (kapı denetimi aşağıda)
   "app/admin/domains.tsx", // /tiramisu/domains engelli: alan adı satışı (kayıt fiyatları, siparişler)
   "app/admin/audience", "app/admin/visitor-behavior.tsx", "app/admin/growth-", // /tiramisu/audience ve /visitors engelli: herkese açık site dönüşüm analitiği
   "app/admin/veyra", "app/admin/newsletter", "app/admin/active-customers", "app/admin/invoices.tsx", "app/admin/plans.tsx",
