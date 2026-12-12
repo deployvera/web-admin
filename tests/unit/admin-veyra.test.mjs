@@ -17,6 +17,7 @@ test("route, nav entry and gated API calls exist", () => {
   assert.match(read("../../app/admin/admin-nav.ts"), /to: "\/tiramisu\/veyra"/);
   const client = read("../../app/api/client.ts");
   assert.match(client, /adminVeyraStatus:[^\n]*"\/admin\/veyra", \{ auth: true, unlock: true \}/);
+  assert.match(client, /adminVeyraOpen:[^\n]*method: "POST"[^\n]*unlock: true/);
 });
 
 test("the page asks for re-auth before minting the link and never renders the URL", () => {
