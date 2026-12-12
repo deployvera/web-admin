@@ -76,6 +76,7 @@ export const listCopy = {
   reply: { tr: "Cevapla", en: "Reply", de: "Antworten", fr: "Répondre", zh: "回复" },
   open: { tr: "Aç", en: "Open", de: "Öffnen", fr: "Ouvrir", zh: "打开" },
   searchTickets: { tr: "Konu, müşteri veya no ara", en: "Search subject, customer or number", de: "Betreff, Kunde oder Nummer suchen", fr: "Rechercher sujet, client ou numéro", zh: "搜索主题、客户或编号" },
+  searchServices: { tr: "Müşteri veya hizmet no ara", en: "Search customer or service ID", de: "Kunde oder Dienst-ID suchen", fr: "Rechercher un client ou un ID de service", zh: "搜索客户或服务编号" },
   searchInvoices: { tr: "Fatura no veya müşteri ara", en: "Search invoice number or customer", de: "Rechnungsnummer oder Kunde suchen", fr: "Rechercher n° de facture ou client", zh: "搜索发票号或客户" },
   mcp: { tr: "MCP geri bildirimi", en: "MCP feedback", de: "MCP-Feedback", fr: "Retour MCP", zh: "MCP 反馈" },
   active: { tr: "Aktif", en: "Active", de: "Aktiv", fr: "Actifs", zh: "进行中" },

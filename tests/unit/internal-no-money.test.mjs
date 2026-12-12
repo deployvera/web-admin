@@ -45,6 +45,7 @@ const MONEY = new RegExp([
 
 // Gerekçeli istisnalar: [dosya, satırda geçen parça, gerekçe]
 const ALLOWLIST = [
+  ["app/admin/list-kit.tsx", "", "Ortak liste metinleri; fatura/ödeme etiketleri yalnız fatura listesinde kullanılır, o sayfa Dahili kurulumda yönetim menüsünden elenir (revenue:true) ve çizilmez"],
   ["app/clientarea/clientarea-layout.tsx", "Satın al", "/clientarea/domains/register için ekmek kırıntısı; yol Dahili kurulumda engelli (internal-access.ts)"],
   ["app/admin/admin-nav.ts", "", "Gelir & Faturalar grubunun öğeleri revenue:true ya da engelli yoldur; visibleAdminNav(true) hepsini eler (aşağıdaki kaynak denetimi sınar)"],
   ["app/admin/audit.tsx", "", "Denetim olayı etiketleri: yalnızca olay oluşursa görünür; ilgili uçlar Dahili kurulumda kapalı olduğundan (panel-parity) bu olaylar doğmaz"],
@@ -160,6 +161,7 @@ test("kapı denetimi: Dahili kurulumda çizilmeyen ücretli bileşenler gerçekt
   assert.match(read("app/clientarea/resource-summary.tsx"), /!internalMode && <UpgradeCta/);
   assert.match(read("app/clientarea/domains/domains.tsx"), /canBuy = !internalMode &&/);
   assert.match(read("app/clientarea/services/service-detail.tsx"), /!internalMode && service\.payment_provider === "PADDLE"/);
+  assert.match(read("app/clientarea/services/service-detail.tsx"), /container && !internalMode && \(\s*(?:<div[^>]*>\s*)?<Suspense fallback=\{null\}>\s*<ErrorTrackingCard/);
   assert.match(read("app/clientarea/settings/settings.tsx"), /\{!internalMode && <>\s*<StatusLine status="planned"\s*label=\{t\("pa\.autoRenew"\)\}/);
   assert.match(read("app/auth/auth-shell.tsx"), /internalMode\s*\? \[t\("auth\.proof2"\), t\("auth\.proof3"\)\]/);
   assert.match(read("app/auth/signup.tsx"), /internalMode \? Promise\.resolve\(\{ plans: \[\]/);
