@@ -23,20 +23,24 @@ import {
   sortPendingFirst,
 } from "./pending-tickets";
 import { ListRows, ListToolbar, listCopy, matches } from "./list-kit";
+import { isQuietTicket } from "./ticket-staleness";
 
 const badgeStatus = (status: ApiTicket["status"]) =>
   status === "CLOSED" ? "closed" : status === "WAITING_CUSTOMER" ? "answered" : "open";
 
+type View = "active" | "all" | "pending" | "mcp";
 
 export default function AdminTickets() {
   const { t, pick } = usePreferences();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState("");
+  const view: View = params.get("source") === "mcp" ? "mcp" : params.get("status") === PENDING_TICKET_STATUS ? "pending" : params.get("status") === "all" ? "all" : "active";
   const onlyPending = view === "pending";
 
   const chooseView = (next: View) => {
     const search = new URLSearchParams();
     if (next === "pending") search.set("status", PENDING_TICKET_STATUS);
+    if (next === "all") search.set("status", "all");
     if (next === "mcp") search.set("source", "mcp");
     setParams(search, { preventScrollReset: true });
   };
@@ -48,6 +52,7 @@ export default function AdminTickets() {
   usePolling(() => void state.refresh(), 30_000);
 
   const filters = [
+    { key: "active", label: pick(listCopy.active) },
     { key: "all", label: t("ad.all") },
     { key: "pending", label: pick(listCopy.pending) },
     { key: "mcp", label: pick(listCopy.mcp) },
@@ -64,9 +69,13 @@ export default function AdminTickets() {
       <AsyncSection state={state}>
         {(tickets) => {
           const scoped = view === "mcp" ? tickets.filter(isMcpFeedback) : tickets;
+          // Yönetici talepleri kapatmak zorunda değil: yanıtlanıp sessiz kalanlar yalnız "Tümü"nde görünür.
+          const visible = view === "active" ? scoped.filter((ticket) => !isQuietTicket(ticket) && ticket.status !== "CLOSED") : scoped;
+          const rows = sortPendingFirst(visible).filter((ticket) =>
             matches(search, ticket.subject, ticket.user_name, ticket.user_email, formatTicketNumber(ticket)),
           );
           if (rows.length === 0) {
+            return <EmptyState icon={<LifeBuoy size={26} />} title={visible.length === 0 ? t("ad.noTickets") : pick(listCopy.noMatch)} description="" />;
           }
           return (
             <ListRows>
@@ -79,6 +88,7 @@ export default function AdminTickets() {
                     title={ticket.subject}
                     href={href}
                     icon={<LifeBuoy size={18} />}
+                    status={pending ? <StatusPill tone="warning">{pick({ tr: "Yanıt bekliyor", en: "Awaiting reply", de: "Wartet auf Antwort", fr: "En attente de réponse", zh: "待回复" })}</StatusPill> : isQuietTicket(ticket) ? <StatusPill tone="neutral">{pick(listCopy.quiet)}</StatusPill> : <StatusBadge status={badgeStatus(ticket.status)} />}
                     meta={
                       <>
                         <span className="font-mono">{formatTicketNumber(ticket)}</span>
