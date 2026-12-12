@@ -90,7 +90,9 @@ test("nav entry, route and path rules", () => {
 test("deployment detail: admin card is Internal-gated, user sees the read-only line, custom-domain card is hidden in Internal", () => {
   const admin = readFileSync("app/admin/deployment-detail.tsx", "utf8");
   assert.match(admin, /\{internalMode && <PublicAccessCard /);
+  const user = readFileSync("app/clientarea/deployments/detail-access-tab.tsx", "utf8");
   assert.match(user, /internalMode \? \(\s*<PublicAccessLine/);
+  assert.match(user, /!internalMode && item\.coolify_resource_kind !== "SERVICE" && item\.build_pack !== "dockercompose"/); // doğrudan port
   assert.match(user, /\{!internalMode && item\.coolify_resource_kind !== "SERVICE" && \(/); // erişim modu düğmesi
   const api = readFileSync("app/api/client.ts", "utf8");
   assert.match(api, /adminSetPublicAccess[\s\S]*?reauth: true/);

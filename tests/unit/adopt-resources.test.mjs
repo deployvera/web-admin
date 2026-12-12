@@ -47,6 +47,8 @@ test("display name, user label and safe link", () => {
 });
 
 test("user detail shows the badge and hides delete for adopted rows; all locales present", () => {
+  assert.match(readFileSync("app/clientarea/deployments/detail-summary.tsx", "utf8"), /item\.adopted \? <span/);
+  assert.match(readFileSync("app/clientarea/deployments/detail-settings-tab.tsx", "utf8"), /access\.delete && !item\.adopted && \(\s*<Panel[\s\S]*?onClick=\{onDelete\}/);
   for (const lang of ["tr", "en", "de", "fr", "zh"]) assert.ok(EXISTING_RESOURCE_LABEL[lang] && EXISTING_RESOURCE_HINT[lang]);
   assert.match(readFileSync("app/api/client.ts", "utf8"), /adopted\?: boolean/);
 });

@@ -160,6 +160,7 @@ test("kapı denetimi: Dahili kurulumda çizilmeyen ücretli bileşenler gerçekt
   assert.match(read("app/clientarea/dashboard/dashboard.tsx"), /!internalMode && servicesState\.data && <ErrorTrackingAnnouncement/);
   assert.match(read("app/clientarea/resource-summary.tsx"), /!internalMode && <UpgradeCta/);
   assert.match(read("app/clientarea/domains/domains.tsx"), /canBuy = !internalMode &&/);
+  assert.match(read("app/clientarea/deployments/detail-overview-tab.tsx"), /!internalMode && item\.plan_id === "container-free" && !item\.auto_deploy/);
   assert.match(read("app/clientarea/services/service-detail.tsx"), /!internalMode && service\.payment_provider === "PADDLE"/);
   assert.match(read("app/clientarea/services/service-detail.tsx"), /container && !internalMode && \(\s*(?:<div[^>]*>\s*)?<Suspense fallback=\{null\}>\s*<ErrorTrackingCard/);
   assert.match(read("app/clientarea/settings/settings.tsx"), /\{!internalMode && <>\s*<StatusLine status="planned"\s*label=\{t\("pa\.autoRenew"\)\}/);
