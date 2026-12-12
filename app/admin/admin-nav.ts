@@ -120,6 +120,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   },
   {
     id: "customers",
+    title: { tr: "Müşteriler", en: "Customers", de: "Kunden", fr: "Clients", zh: "客户" },
     items: [
       { to: "/tiramisu/users", end: false, label: "ad.users", icon: Users, keywords: "kullanıcı müşteri e-posta users email projeler detay" },
       { to: "/tiramisu/deployments", end: false, label: "ad.deployments", icon: Rocket, keywords: "dağıtım deploy build" },
@@ -129,6 +130,7 @@ export const ADMIN_NAV: readonly AdminNavGroup[] = [
   },
   {
     id: "system",
+    title: { tr: "Sistem", en: "System", de: "System", fr: "Système", zh: "系统" },
     items: [
       { to: "/tiramisu/emails", end: false, label: EMAILS_NAV_LABEL, icon: MailWarning, keywords: "e-posta mail giden başarısız hata smtp ses bounce emails delivery" },
       { to: "/tiramisu/audit", end: false, label: "ad.audit", icon: ClipboardList, keywords: "denetim audit" },

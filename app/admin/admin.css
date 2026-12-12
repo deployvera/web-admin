@@ -477,3 +477,4 @@ a.adm-row:hover { background: var(--color-panel-hover); }
   .adm-shell .adm-sidebar, .adm-shell .adm-topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--dv-surface-solid); }
 }
 .adm-shell .adm-brand-chip { display: none; }
+.admin-workspace .adm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }

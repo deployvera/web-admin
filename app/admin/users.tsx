@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
+import { ArrowRight, Code2, KeyRound, Link2, Rocket, Users, X } from "lucide-react";
 import { Link } from "react-router";
 import { adminActionIntent, api, type AdminUser } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
+import { PageHeader, AsyncSection, EmptyState, RefreshButton, StatusPill, ListCard } from "../clientarea/ui";
+import { ListRows, ListToolbar, listCopy } from "./list-kit";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 import { internalMode } from "../lib/internal-mode";
+import { countryFlag } from "./audience-map";
 
 const STATUS_TONES: Record<string, string> = {
   ACTIVE: "adm-pill-ok",
@@ -251,16 +255,82 @@ export default function AdminUsers() {
     }
   };
 
+  const scopeFilters = [
+    { key: "VERIFIED", label: pick(pilotCopy.verified) },
+    { key: "PENDING", label: pick(pilotCopy.pending) },
+  ] as const;
+
   return (
+    <div className="space-y-6">
       <PageHeader
         title={t("ad.users")}
         action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />}
       />
 
+      <ListToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder={t("ad.search")}
+        filters={scopeFilters}
+        active={scope}
+        onFilter={setScope}
+        extra={!internalMode && pilotState.data ? (
+          <span className="adm-pill adm-pill-neutral" title={pick(pilotCopy.lead)}>
+            {pick(pilotCopy.seats).replace("{claimed}", String(pilotState.data.pilot.claimed)).replace("{remaining}", String(pilotState.data.pilot.remaining))}
+          </span>
+        ) : undefined}
+      />
 
       {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
 
       <AsyncSection state={state}>
+        {(users: AdminUser[]) => users.length === 0 ? (
+          <EmptyState icon={<Users size={26} />} title={pick(pilotCopy.noRows)} description="" />
+        ) : (
+          <ListRows>
+            {users.map((user) => {
+              const verified = scope === "VERIFIED";
+              const fullName = [user.name, user.surname].filter(Boolean).join(" ");
+              const lastActive = user.last_active_at ?? user.last_login_at;
+              return (
+                <ListCard
+                  key={user.id}
+                  title={user.email}
+                  href={`/tiramisu/users/${user.id}`}
+                  icon={<Users size={18} />}
+                  status={
+                    <>
+                      <span className={`adm-pill ${STATUS_TONES[user.status] ?? "adm-pill-neutral"}`}>{t(`st.${user.status.toLowerCase()}` as "st.active")}</span>
+                      {user.role === "admin" && <StatusPill tone="warning">admin</StatusPill>}
+                    </>
+                  }
+                  meta={
+                    <>
+                      {fullName && <span>{fullName}</span>}
+                      {user.github_login && <span className="inline-flex items-center gap-1"><Code2 size={12} />@{user.github_login}</span>}
+                      {user.country_code && <span>{countryFlag(user.country_code)} {user.country_code}{user.city ? ` · ${user.city}` : ""}</span>}
+                      <span>{t("ad.services")}: {user.service_count}</span>
+                      <span>{pick(listCopy.lastActive)}: {lastActive ? <DateText value={lastActive} withTime /> : "—"}</span>
+                    </>
+                  }
+                  primaryAction={
+                    <Link to={`/tiramisu/users/${user.id}`} className="nv-btn nv-btn-ghost panel-btn-sm">
+                      {pick(viewCustomerCopy)} <ArrowRight size={13} />
+                    </Link>
+                  }
+                  menu={verified ? [
+                    ...(!internalMode ? [{
+                      label: user.github_login ? pick(pilotCopy.grant) : `${pick(pilotCopy.grant)} (${pick(pilotCopy.githubRequired)})`,
+                      disabled: busy === user.id || !user.github_login || Number(user.service_count) > 0 || (pilotState.data?.pilot.remaining ?? 0) <= 0,
+                      onSelect: () => setPiloting(user),
+                    }] : []),
+                    { label: t("ad.resetPassword"), onSelect: () => setResetting(user) },
+                    { label: user.status === "SUSPENDED" ? t("ad.activate") : t("ad.suspend"), danger: user.status !== "SUSPENDED", disabled: busy === user.id, onSelect: () => void toggleStatus(user) },
+                  ] : [{ label: pick(viewCustomerCopy), href: `/tiramisu/users/${user.id}` }]}
+                />
+              );
+            })}
+          </ListRows>
         )}
       </AsyncSection>
 

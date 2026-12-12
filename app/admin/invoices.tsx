@@ -1,5 +1,6 @@
 import { confirmAction, promptAction, notifyAction } from "../components/confirmation-dialog";
 import { useState } from "react";
+import { Receipt } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { adminActionIntent, api, type AdminInvoice } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
@@ -7,6 +8,8 @@ import { apiMessage, type ApiMessage } from "../api/errors";
 import { formatPrice } from "../data/plans";
 import { DateText } from "../components/datetime";
 import { usePreferences } from "../i18n/context";
+import { PageHeader, AsyncSection, EmptyState, RefreshButton, StatusBadge, StatusPill, ListCard } from "../clientarea/ui";
+import { ListRows, ListToolbar, listCopy, matches } from "./list-kit";
 import { badgeStatus, money } from "../clientarea/invoices/format";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 
@@ -22,6 +25,7 @@ export default function AdminInvoices() {
   const { ensureReauth } = useReauth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = invoiceFilterFrom(searchParams.get("status"));
+  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
   const [refundRequested, setRefundRequested] = useState(false);
@@ -38,6 +42,9 @@ export default function AdminInvoices() {
     setSearchParams(params, { preventScrollReset: true });
   };
 
+  const rows = (state.data ?? [])
+    .filter((row) => filter !== "OVERDUE" || new Date(row.due_at).getTime() < Date.now())
+    .filter((row) => matches(search, row.number, row.user_email, row.description));
   const formatSum = (list: AdminInvoice[]) =>
     ["TRY", "USD", "EUR"]
       .map((currency) => ({ currency, total: list.filter((row) => row.currency === currency).reduce((total, row) => total + money(row.total), 0) }))
@@ -122,13 +129,37 @@ export default function AdminInvoices() {
     }
   };
 
+  const filterItems = FILTERS.map((value) => ({
+    key: value ?? "all",
+    label: value === "OVERDUE" ? t("ad.overdue") : value ? t(`st.${badgeStatus(value)}` as "st.paid") : t("ad.all"),
+  }));
+
   return (
+    <div className="space-y-6">
       <PageHeader
         title={t("ad.invoices")}
         description={t("ad.invoicesLead")}
         action={<RefreshButton onRefresh={state.reload} lastLoadedAt={state.lastLoadedAt} />}
       />
 
+      <ListToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder={pick(listCopy.searchInvoices)}
+        filters={filterItems}
+        active={filter ?? "all"}
+        onFilter={(key) => chooseFilter(key === "all" ? null : (key as (typeof FILTERS)[number]))}
+      />
+      {/* Listelenen kayıtların toplamı: seçilen süzgece göre değişir. */}
+      <p className="text-sm text-panel-muted">
+        {t("ad.listedTotal")}{" "}
+        <span className="font-medium text-fg">{sum}</span>
+        {sandboxSum && (
+          <span className="ml-2 text-xs text-amber-400">
+            ({pick({ tr: "Sandbox test hariç:", en: "Excl. sandbox:", de: "Ohne Sandbox:", fr: "Hors sandbox :", zh: "不含沙盒：" })} {sandboxSum})
+          </span>
+        )}
+      </p>
 
       {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
       {refundRequested && <p className="text-sm text-fg-muted" role="status">{t("ad.refundRequested")}</p>}
@@ -141,7 +172,44 @@ export default function AdminInvoices() {
         }}
       >
         {() => rows.length === 0 ? (
+          <EmptyState icon={<Receipt size={26} />} title={search ? pick(listCopy.noMatch) : t("ad.noInvoices")} description="" />
         ) : (
+          <ListRows>
+            {rows.map((row) => (
+              <ListCard
+                key={row.id}
+                title={<span className="font-mono">{row.number}</span>}
+                icon={<Receipt size={18} />}
+                status={
+                  <>
+                    <StatusBadge status={badgeStatus(row.status)} />
+                    {row.is_sandbox && <StatusPill tone="warning">Sandbox</StatusPill>}
+                  </>
+                }
+                meta={
+                  <>
+                    <span className="font-medium text-fg">{formatPrice(money(row.total), lang, row.currency)}</span>
+                    <span>{row.user_email}</span>
+                    {row.description && <span>{row.description}</span>}
+                    {row.status === "PAID" && row.paid_at ? <span>{t("iv.paidAt")}: <DateText value={row.paid_at} /></span> : <span>{pick(listCopy.due)}: <DateText value={row.due_at} /></span>}
+                  </>
+                }
+                primaryAction={row.status === "UNPAID" ? (
+                  <button type="button" disabled={busy === row.id} onClick={() => void approveTransfer(row)} className="nv-btn nv-btn-ghost panel-btn-sm whitespace-nowrap">{pick(listCopy.markPaid)}</button>
+                ) : undefined}
+                menu={
+                  row.status === "UNPAID"
+                    ? [{ label: t("ad.cancelInvoice"), danger: true, disabled: busy === row.id, onSelect: () => void cancel(row) }]
+                    : row.status === "PAID"
+                      ? [
+                          { label: pick(listCopy.markUnpaid), disabled: busy === row.id, onSelect: () => void markUnpaid(row) },
+                          { label: t("ad.refundInvoice"), danger: true, disabled: busy === row.id, onSelect: () => void refund(row) },
+                        ]
+                      : []
+                }
+              />
+            ))}
+          </ListRows>
         )}
       </AsyncSection>
     </div>
