@@ -110,19 +110,25 @@ export const AUDIENCE_LABEL: Localized = {
 
 export const ADMIN_NAV: readonly AdminNavGroup[] = [
   {
+    id: "today",
+    title: { tr: "Bugün", en: "Today", de: "Heute", fr: "Aujourd’hui", zh: "今日" },
     items: [
       { to: "/tiramisu", end: true, label: "ad.overview", icon: LayoutDashboard },
+      { to: "/tiramisu/tickets", end: false, label: "ad.tickets", icon: LifeBuoy, badge: "pendingTickets", keywords: "destek talepleri tickets" },
+      { to: "/tiramisu/abuse-signals", end: false, label: ABUSE_NAV_LABEL, icon: ShieldAlert, badge: "abuseQuarantine", keywords: "kötüye kullanım abuse karantina quarantine kötü niyet ele geçirilme allowlist fraud" },
     ],
   },
   {
     id: "customers",
     items: [
+      { to: "/tiramisu/users", end: false, label: "ad.users", icon: Users, keywords: "kullanıcı müşteri e-posta users email projeler detay" },
       { to: "/tiramisu/deployments", end: false, label: "ad.deployments", icon: Rocket, keywords: "dağıtım deploy build" },
       { to: "/tiramisu/databases", end: false, label: "svc.databases", icon: Database, keywords: "veritabanı database" },
       { to: "/tiramisu/domains", end: false, label: "adm.domains.nav", icon: Globe2, keywords: "alan adı domain dns" },
     ],
   },
   {
+    id: "system",
     items: [
       { to: "/tiramisu/emails", end: false, label: EMAILS_NAV_LABEL, icon: MailWarning, keywords: "e-posta mail giden başarısız hata smtp ses bounce emails delivery" },
       { to: "/tiramisu/audit", end: false, label: "ad.audit", icon: ClipboardList, keywords: "denetim audit" },
