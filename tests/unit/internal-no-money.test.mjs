@@ -28,6 +28,7 @@ const SKIP = [
   "app/clientarea/domains/domain-register.tsx", // /clientarea/domains/register engelli
   "app/clientarea/dashboard/referral-card.tsx", // yalnızca !internalMode ile çizilir (dashboard.tsx; kapı denetimi aşağıda)
   "app/clientarea/upgrade-link.tsx", // yalnızca !internalMode kapılı çağrılardan kullanılır (aşağıdaki kapı denetimi sınar)
+  "app/clientarea/dashboard/error-tracking-announcement", // duyuru: dashboard.tsx'te yalnızca !internalMode ile çizilir (kapı denetimi aşağıda)
   "app/clientarea/services/error-tracking", // hata takibi kartı: service-detail.tsx'te yalnızca !internalMode ile çizilir (kapı denetimi aşağıda)
   "app/admin/domains.tsx", // /tiramisu/domains engelli: alan adı satışı (kayıt fiyatları, siparişler)
   "app/admin/audience", "app/admin/visitor-behavior.tsx", "app/admin/growth-", // /tiramisu/audience ve /visitors engelli: herkese açık site dönüşüm analitiği
@@ -155,6 +156,7 @@ test("kapı denetimi: Dahili kurulumda çizilmeyen ücretli bileşenler gerçekt
   assert.match(dash, /!internalMode && services\.some\(\(s\) => s\.plan_id === "container-free"\)/);
   assert.match(dash, /!internalMode && trialService &&/);
   assert.match(dash, /!internalMode && unpaid\.map/);
+  assert.match(read("app/clientarea/dashboard/dashboard.tsx"), /!internalMode && servicesState\.data && <ErrorTrackingAnnouncement/);
   assert.match(read("app/clientarea/resource-summary.tsx"), /!internalMode && <UpgradeCta/);
   assert.match(read("app/clientarea/domains/domains.tsx"), /canBuy = !internalMode &&/);
   assert.match(read("app/clientarea/services/service-detail.tsx"), /!internalMode && service\.payment_provider === "PADDLE"/);
