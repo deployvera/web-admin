@@ -20,6 +20,7 @@ import { brandName } from "../lib/brand";
 import { AdminShell } from "./admin-shell";
 import "../clientarea/com.css";
 import "../clientarea/client-panel.css";
+import "../clientarea/shell.css";
 import "./admin.css";
 import { isInternalBlockedPath, isInternalOnlyPath } from "../lib/internal-access";
 import { internalMode as internalBuild } from "../lib/internal-mode";

@@ -444,3 +444,36 @@ a.adm-row:hover { background: var(--color-panel-hover); }
 .dv-city-dot { outline: none; }
 .dv-city-dot:focus-visible > circle:first-of-type { fill: rgba(255, 255, 255, 0.5); }
 .dv-city-dot:focus-visible > circle:nth-of-type(2) { stroke: #ffffff; stroke-width: 3px; }
+
+/* ---- design system ("dv") shell: same tokens as the customer panel, denser ---- */
+.adm-shell .adm-sidebar {
+  background: color-mix(in srgb, var(--color-panel-sidebar) 74%, transparent);
+  backdrop-filter: blur(var(--dv-blur)); -webkit-backdrop-filter: blur(var(--dv-blur));
+  border-right-color: var(--dv-hairline);
+}
+.adm-shell[data-drawer="open"] .adm-sidebar { background: var(--dv-surface-solid); box-shadow: var(--dv-shadow-pop); }
+.adm-shell .adm-sidebar-head, .adm-shell .adm-sidebar-foot { border-color: var(--dv-hairline); }
+.adm-shell .adm-nav-group + .adm-nav-group { border-top: 0; margin-top: 6px; }
+.adm-shell .adm-nav-label { font-family: inherit; font-size: 11.5px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.adm-shell .adm-nav-link { height: 38px; border-radius: 10px; }
+.adm-shell .adm-nav-link:hover { background: var(--dv-surface-sunken); }
+.adm-shell .adm-nav-link.is-active { background: var(--dv-surface-raised); box-shadow: inset 0 0 0 1px var(--dv-hairline), var(--dv-shadow-1); }
+.adm-shell .adm-nav-link.is-active::before { left: -10px; top: 10px; bottom: 10px; width: 3px; }
+.adm-nav-more {
+  display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; margin-top: 1px; border: 0; border-radius: 8px;
+  background: none; font-size: 12.5px; color: var(--color-fg-subtle); cursor: pointer; text-align: left;
+  transition: background-color 100ms var(--ease-out), color 100ms var(--ease-out);
+}
+.adm-nav-more:hover { background: var(--dv-surface-sunken); color: var(--color-fg); }
+.adm-nav-more kbd { margin-left: auto; }
+.adm-shell .adm-topbar {
+  background: color-mix(in srgb, var(--dv-canvas) 74%, transparent);
+  backdrop-filter: blur(var(--dv-blur)); -webkit-backdrop-filter: blur(var(--dv-blur));
+  border-bottom-color: var(--dv-hairline);
+}
+.adm-shell .adm-search { border-color: var(--dv-hairline-strong); background: var(--dv-surface); border-radius: 10px; }
+.admin-workspace h1 { font-size: var(--dv-text-title); }
+@media (prefers-reduced-transparency: reduce) {
+  .adm-shell .adm-sidebar, .adm-shell .adm-topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--dv-surface-solid); }
+}
+.adm-shell .adm-brand-chip { display: none; }

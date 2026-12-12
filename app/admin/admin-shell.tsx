@@ -6,6 +6,7 @@ import { usePreferences } from "../i18n/context";
 import { LanguageSelect, ThemeToggle } from "../components/preference-controls";
 import { BRAND_NAME, LogoMark, LogoWordmark } from "../components/logo";
 import { CommandPalette } from "./command-palette";
+import { findAdminNav, navLabel, visibleAdminNav, type AdminNavGroup, type AdminNavItem } from "./admin-nav";
 import { pendingCopy, usePendingTickets } from "./pending-tickets";
 import { abuseCopy } from "./abuse-signals";
 import { usePendingAbuse } from "./pending-abuse";
@@ -25,7 +26,12 @@ const copy = {
   account: { tr: "Hesap menüsü", en: "Account menu", de: "Kontomenü", fr: "Menu du compte", zh: "账户菜单" },
   breadcrumb: { tr: "Konum", en: "Breadcrumb", de: "Pfad", fr: "Fil d’Ariane", zh: "路径" },
   skip: { tr: "İçeriğe geç", en: "Skip to content", de: "Zum Inhalt", fr: "Aller au contenu", zh: "跳到内容" },
+  more: { tr: "daha", en: "more", de: "weitere", fr: "de plus", zh: "更多" },
+  moreHint: { tr: "Diğer sayfalar aramada", en: "Other pages are in search", de: "Weitere Seiten in der Suche", fr: "Autres pages dans la recherche", zh: "其他页面可在搜索中找到" },
 };
+
+/** Grup başına kenar çubuğunda görünen en fazla sayfa; kalanı komut paletinde (Ctrl/Cmd+K). */
+const PRIMARY_PER_GROUP = 3;
 
 /** Kilit ve yeniden doğrulama durumu — salt okunur gösterge; kilitleme düğmesi ayrı. */
 function UnlockStatus({ onLock }: { onLock: () => void }) {
@@ -213,12 +219,16 @@ export function AdminShell({
     return () => document.removeEventListener("keydown", esc);
   }, [drawer]);
 
+  // Daraltılmış kenar çubuğu ve "Bugün" grubu her öğeyi gösterir; diğer gruplarda ilk birkaç
+  // öğe, etkin sayfa ve rozetli öğe görünür, gerisi komut paletinden açılır.
+
   const closePalette = useCallback(() => setPalette(false), []);
   const shortcut = typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform) ? "⌘K" : "Ctrl K";
   const pageTitle = current ? navLabel(current.item, t, pick) : t("ad.title");
 
   return (
     <div
+      className="admin-workspace adm-shell min-h-screen text-panel-text antialiased"
       data-collapsed={collapsed ? "true" : "false"}
       data-drawer={drawer ? "open" : "closed"}
       style={{ fontFamily: "'Inter', sans-serif" }}
@@ -264,6 +274,11 @@ export function AdminShell({
                   </NavLink>
                 );
               })}
+                <button type="button" className="adm-nav-more" onClick={() => { setDrawer(false); setPalette(true); }} title={pick(copy.moreHint)}>
+                  +{hiddenCount(group)} {pick(copy.more)}
+                  <kbd aria-hidden="true">{shortcut}</kbd>
+                </button>
+              )}
             </div>
           ))}
         </nav>
