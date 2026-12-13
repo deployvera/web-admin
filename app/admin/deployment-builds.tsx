@@ -75,12 +75,14 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
       // Yalnız React text child olarak çizilir; HTML yürütülmez.
       setLog(String(result.build.log || ""));
     } catch (error) {
+      setFailed(true);
       // Başarısız isteği effect'in sonsuz döngüde tekrar etmesini engeller;
       // liste yenilendiğinde bileşen yeniden oluşturulup tekrar denenebilir.
       setLog("");
     } finally {
       setLoading(false);
     }
+  }, [build.id, deploymentId]);
 
   useEffect(() => {
     if (open && log === null && !loading) void loadLog();

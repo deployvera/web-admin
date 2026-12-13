@@ -29,7 +29,9 @@ test("marka değişimi şablona uygulanır, {değişken} kullanıcı verisine uy
   assert.doesNotMatch(context, /return brandText\(text\);/);
 });
 
+test("Workspace hesap ve PM2 işlemleri işleme bağlı doğrulama ister, loglar şifre sormaz", async () => {
   const client = await read("app/api/client.ts");
+  for (const fn of ["adminCreateInternalAccount", "adminUpdateInternalAccount", "adminResetInternalAccountPassword", "adminPm2Action"]) {
     const line = client.split("\n").findIndex((l) => l.includes(`${fn}:`));
     assert.match(client.split("\n")[line + 1], /reauth: true/, fn);
   }
@@ -37,4 +39,6 @@ test("marka değişimi şablona uygulanır, {değişken} kullanıcı verisine uy
   assert.equal((accounts.match(/ensureReauth\(adminActionIntent\.internalAccount(Update|Reset|Create)\(/g) ?? []).length, 6);
   const pm2 = await read("app/admin/pm2.tsx");
   assert.match(pm2, /ensureReauth\(adminActionIntent\.pm2Action\(item\.name, action\)\)/);
+  assert.match(pm2, /useApi\(\(\) => api\.adminPm2Logs\(/);
+  assert.doesNotMatch(pm2, /ensureReauth\(\)/, "görüntüleme şifre sormamalı");
 });

@@ -5,9 +5,13 @@ import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 
 /**
+ * Admin DEĞİŞİKLİK işlemlerinden önce "şifre + TOTP" ile ikinci onay.
+ * Görüntüleme (detay, log) yalnız yönetim kilidiyle açılır; burada şifre
+ * sorulmaz (kurucu kararı).
  *
  * Kilit (admin/unlock) zaten 30 dakika açık kalıyor — o pencerede
  * tarayıcı sekmesi başkasının eline geçerse fiyat değiştirebilir, hizmet
+ * kapatabilirdi. `ensureReauth(intent)` her değişiklikten HEMEN önce
  * çağrılır: geçerli bir onay varsa anında döner, yoksa modal açıp
  * bekler. Onay reddedilirse (yanlış şifre/kod, vazgeçme) çağıran taraf
  * işlemi hiç göndermez.

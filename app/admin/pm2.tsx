@@ -56,6 +56,7 @@ const copy = {
 function LogDrawer({ host, kind, name, onClose }: { host: string; kind: Pm2Kind; name: string; onClose: () => void }) {
   const { pick, t } = usePreferences();
   const [tab, setTab] = useState<"out" | "err">("out");
+  const state = useApi(() => api.adminPm2Logs(host, kind, name, 200), [host, kind, name]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);

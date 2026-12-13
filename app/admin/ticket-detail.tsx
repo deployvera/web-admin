@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, Send } from "lucide-react";
-import { api, type ApiTicket, type ApiTicketAttachment, type TicketStatus } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { useApi } from "../api/use-api";
 import { usePreferences } from "../i18n/context";
@@ -37,7 +36,6 @@ export default function AdminTicketDetail() {
       state.setData((await api.adminReplyTicket(id, draft.trim())).ticket);
       setDraft("");
     } catch (caught) {
-      setError(apiMessage(caught));
     } finally {
       setBusy(false);
     }
@@ -48,7 +46,6 @@ export default function AdminTicketDetail() {
     try {
       state.setData((await api.adminSetTicketStatus(id, status)).ticket);
     } catch (caught) {
-      setError(apiMessage(caught));
     } finally {
       setBusy(false);
     }
