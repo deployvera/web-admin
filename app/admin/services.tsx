@@ -33,6 +33,13 @@ function serviceFilterFrom(value: string | null): (typeof FILTERS)[number] {
   return FILTERS.find((item) => item === normalized) ?? null;
 }
 
+
+const revokeCopy = {
+  action: { tr: "Hediyeyi geri al", en: "Revoke gift", de: "Geschenk widerrufen", fr: "Révoquer l'offre", zh: "撤回赠送" },
+  confirm: {
+  },
+};
+
 export default function AdminServices() {
   const { t, pick, lang } = usePreferences();
   const { ensureReauth } = useReauth();
@@ -60,6 +67,21 @@ export default function AdminServices() {
     try {
       await ensureReauth(adminActionIntent.serviceStatus(row.id));
       await api.adminSetServiceStatus(row.id, status);
+      await state.reload();
+    } catch (caught) {
+      if (isReauthCancelled(caught)) return;
+      setError(apiMessage(caught));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const revokeGift = async (row: AdminService) => {
+    if (!(await confirmAction(pick(revokeCopy.confirm)))) return;
+    setBusy(row.id);
+    setError(null);
+    try {
+      await ensureReauth(adminActionIntent.revokeComplimentary(row.id));
       await state.reload();
     } catch (caught) {
       if (isReauthCancelled(caught)) return;
@@ -134,6 +156,7 @@ export default function AdminServices() {
                       <button type="button" disabled={busy === row.id} onClick={() => void setStatus(row, "ACTIVE")} className="nv-btn nv-btn-ghost panel-btn-sm">{t("ad.activate")}</button>
                     ) : undefined}
                     menu={[
+                      ...(!inactive && isGift(row) ? [{ label: pick(revokeCopy.action), disabled: busy === row.id, onSelect: () => void revokeGift(row) }] : []),
                       ...(!inactive ? [{ label: t("ad.suspend"), disabled: busy === row.id, onSelect: () => void setStatus(row, "SUSPENDED") }] : []),
                       { label: t("ad.terminate"), danger: true, disabled: busy === row.id, onSelect: () => void terminate(row) },
                     ]}
