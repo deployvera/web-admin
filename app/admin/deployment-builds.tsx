@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   XCircle,
 } from "lucide-react";
+import { BuildFailureNotice } from "../clientarea/deployments/build-failure";
 import { HistoryPager } from "../clientarea/deployments/history-pager";
 import { api, type ApiBuild } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
@@ -127,6 +128,12 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
  de: "Erzwungener Wiederaufbau",
  fr: "Reconstruction forcée", zh: "强制重新构建" })}</span>}
           </div>
+          {/* Neden günlükten sunucuda çıkarılır; günlük kilitliyken de görünür. */}
+          {build.status === "failed" && (
+            <div className="px-4 pt-1">
+              <BuildFailureNotice diagnosis={build.failureDiagnosis || { code: "unknown", confidence: "possible" }} expanded />
+            </div>
+          )}
             {loading ? pick({ tr: "Derleme logu yükleniyor…", en: "Loading build log…",
  de: "Build-Protokoll wird geladen…",
  fr: "Chargement du journal de build…", zh: "正在加载构建日志…" })
