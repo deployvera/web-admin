@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { Activity, Globe2, Languages, MapPin, Network, Radio, Share2, Users } from "lucide-react";
 import { api, type AdminAudienceReport } from "../api/client";
 import { useApi, usePolling } from "../api/use-api";
@@ -13,11 +14,31 @@ import { conversionLine, growthCopy } from "./growth-report";
 import { REFRESH_RECHECK_MS, shouldRecheck, type ReportFreshness } from "./report-freshness";
 import { ReportFreshnessNote } from "./report-freshness-note";
 
+// Ekran tek uzun sayfa yerine konuya göre sekmelere ayrıldı; seçili sekme ?tab= ile paylaşılabilir.
+const AUDIENCE_TABS = ["overview", "visitors", "sources", "geography", "traffic"] as const;
+type AudienceTab = (typeof AUDIENCE_TABS)[number];
+const audienceTab = (value: string | null): AudienceTab => (AUDIENCE_TABS as readonly string[]).includes(value ?? "") ? (value as AudienceTab) : "overview";
+const TAB_LABELS: Record<AudienceTab, { tr: string; en: string; de: string; fr: string; zh: string }> = {
+  overview: { tr: "Özet", en: "Overview", de: "Übersicht", fr: "Vue d'ensemble", zh: "概览" },
+  visitors: { tr: "Kayıtsız ziyaretçiler", en: "Anonymous visitors", de: "Anonyme Besucher", fr: "Visiteurs anonymes", zh: "未注册访客" },
+  sources: { tr: "Kaynaklar ve kayıtlar", en: "Sources & signups", de: "Quellen & Anmeldungen", fr: "Sources et inscriptions", zh: "来源与注册" },
+  geography: { tr: "Coğrafya ve dil", en: "Geography & language", de: "Geografie & Sprache", fr: "Géographie et langue", zh: "地域与语言" },
+  traffic: { tr: "Proje trafiği ve API", en: "Project traffic & API", de: "Projekt-Traffic & API", fr: "Trafic projets et API", zh: "项目流量与 API" },
+};
+const NO_VISITOR_DATA = { tr: "Henüz kayıtsız ziyaretçi verisi yok", en: "No anonymous visitor data yet", de: "Noch keine Daten zu anonymen Besuchern", fr: "Pas encore de données sur les visiteurs anonymes", zh: "暂无未注册访客数据" };
+
 export default function AdminAudience() {
   const { pick, lang } = usePreferences();
   const [days, setDays] = useState<7 | 14 | 30 | 90>(30);
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
   const [rechecks, setRechecks] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const tab = audienceTab(params.get("tab"));
+  const selectTab = (key: AudienceTab) => {
+    const next = new URLSearchParams(params);
+    if (key === "overview") next.delete("tab"); else next.set("tab", key);
+    setParams(next, { replace: true, preventScrollReset: true });
+  };
   // Rapor ve tazelik bilgisi aynı yanıttan okunur: gün değiştirilirken geç gelen eski yanıt ekrandaki notu bozamaz.
   const audienceResult = useApi(() => api.adminAudience(days), [days]);
   const growthResult = useApi(() => api.adminGrowth(days), [days]);
@@ -124,15 +145,26 @@ export default function AdminAudience() {
                 </Card>
               </div>
 
+              <div role="tablist" aria-label={title} className="flex flex-wrap gap-2 border-b border-line pb-3">
+                {AUDIENCE_TABS.map((key) => (
+                  <button key={key} type="button" role="tab" aria-selected={tab === key} className={`adm-btn ${tab === key ? "adm-btn-active" : ""}`} onClick={() => selectTab(key)}>{pick(TAB_LABELS[key])}</button>
+                ))}
+              </div>
+
+              {tab === "overview" && (<>
               <GrowthSection state={growth} />
 
               <AudienceWorldMap countries={report.byCountry} cities={report.byCity} days={report.days} />
+              </>)}
 
+              {tab === "visitors" && !report.visitorDemand && <EmptyState icon={<Users size={24} />} title={pick(NO_VISITOR_DATA)} description="" />}
+              {tab === "visitors" && (<>
               {report.visitorDemand && (
                 <section className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                        <Globe2 size={17} className="text-accent" /> Pazar talebi ve reklam hedefleme
                       </h2>
                       <p className="mt-0.5 text-xs text-panel-muted">
                         Henüz kayıt olmamış ziyaretçilerin hangi ülke, şehir, kaynak ve sayfalardan geldiğini; hangi ülkede ne kadar potansiyel talep ve dönüşüm olduğunu gösterir.
@@ -267,6 +299,7 @@ export default function AdminAudience() {
                     <Card className="overflow-hidden">
                       <div className="border-b border-panel-border px-4 py-3">
                         <h3 className="text-sm font-semibold text-fg">
+                          Ziyaretçi davranışları
                         </h3>
                       </div>
                       <div className="overflow-x-auto">
@@ -331,7 +364,9 @@ export default function AdminAudience() {
                   )}
                 </section>
               )}
+              </>)}
 
+              {tab === "traffic" && (<>
               {report.projectTraffic && report.projectTraffic.length > 0 && <ProjectGeoMap projects={report.projectTraffic} days={report.days} />}
 
               {report.projectTraffic && report.projectTraffic.length > 0 && (
@@ -462,10 +497,13 @@ export default function AdminAudience() {
                   </Card>
                 </section>
               )}
+              </>)}
 
+              {tab === "geography" && (<>
               {report.byLanguage && report.byLanguage.length > 0 && (
                 <section className="space-y-3">
                   <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                    <Languages size={17} className="text-accent" /> Arayüz dili
                   </h2>
                   <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                     {report.byLanguage.map((item) => {
@@ -560,9 +598,12 @@ export default function AdminAudience() {
                   )}
                 </section>
               </div>
+              </>)}
 
+              {tab === "sources" && (<>
               <section className="space-y-3">
                 <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                  <Share2 size={17} className="text-accent" /> Edinim kaynakları
                 </h2>
                 <Card className="overflow-hidden">
                   <div className="overflow-x-auto">
@@ -598,6 +639,7 @@ export default function AdminAudience() {
 
               <section className="space-y-3">
                 <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                  <Users size={17} className="text-accent" /> Son kayıtlar
                 </h2>
                 <Card className="overflow-hidden">
                   <div className="overflow-x-auto">
@@ -654,9 +696,12 @@ export default function AdminAudience() {
                   </div>
                 </Card>
               </section>
+              </>)}
 
+              {tab === "traffic" && (<>
               <section className="space-y-3">
                 <h2 className="flex items-center gap-2 text-base font-semibold text-fg">
+                  <Radio size={17} className="text-accent" /> Son API istekleri
                 </h2>
                 {report.recentRequests.length === 0 ? (
                   <EmptyState icon={<Radio size={24} />} title="Henüz trafik kaydı yok" description="Güncelleme sonrası gelen yeni API istekleri burada gerçek zamanlı birikir." />
@@ -706,6 +751,7 @@ export default function AdminAudience() {
                   </Card>
                 )}
               </section>
+              </>)}
             </div>
           );
         }}

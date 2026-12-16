@@ -84,6 +84,18 @@ test('growth funnel shows raw vs real visitors, quality flags, bands and channel
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const dir = process.env.GROWTH_SHOT_DIR;
   if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: `${dir}/growth-audience.png`, fullPage: true }); }
+  // Ekran sekmelere ayrıldı: özet varsayılan, diğer bölümler sekmeyle açılır ve ?tab= ile paylaşılır.
+  await expect(page.getByRole('tab', { name: 'Özet' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Edinim kaynakları' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Kaynaklar ve kayıtlar' }).click();
+  await expect(page).toHaveURL(/[?&]tab=sources/);
+  await expect(page.getByRole('heading', { name: 'Edinim kaynakları' })).toBeVisible();
+  await expect(page.locator('[data-funnel-step]')).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Kaynaklar ve kayıtlar' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Özet' })).toHaveAttribute('aria-selected', 'false');
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(800);
+  if (dir) await page.screenshot({ path: `${dir}/growth-audience-sources.png`, fullPage: true });
   await context.close();
 });
 
