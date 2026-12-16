@@ -44,6 +44,9 @@ const behavior = (enabled: boolean, measurement: Record<string, unknown>) => ({
 const measurement = { policyVersion: 'measurement-2026-12-08', policyUpdatedOn: '2026-12-08', accountConsentCurrent: 3, accountConsentNeedsRenewal: 41, accountsWithAnyChoice: 44, lastEventAt: null, events: 0, sessions: 0 };
 
 async function unlock(page: Page) {
+  // Altı kutu: ilk kutuya yazmak yeter, 6. hanede kendiliğinden gönderilir.
+  await page.getByLabel('Doğrulama kodu 1', { exact: true }).focus();
+  await page.keyboard.type('123456');
 }
 
 async function setup(context: BrowserContext, baseURL: string, visitor: ReturnType<typeof behavior>) {

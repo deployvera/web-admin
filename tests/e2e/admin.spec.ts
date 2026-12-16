@@ -19,12 +19,16 @@ test.describe("gerçek yönetici MFA ve kilit oturumu", () => {
 
     await expect(page.getByText("İki adımlı doğrulama", { exact: true })).toBeVisible();
     const loginCode = totp(secret!);
+    await page.getByLabel("Doğrulama kodu 1", { exact: true }).focus();
+    await page.keyboard.type(loginCode);
     await expect(page).toHaveURL(/\/clientarea(?:\/)?$/, { timeout: 15_000 });
 
     await page.goto("/tiramisu");
     await expect(page.getByRole("heading", { name: "Yönetim alanı kilidi" })).toBeVisible();
 
     const unlockCode = await nextTotp(secret!, loginCode);
+    await page.getByLabel("Doğrulama kodu 1", { exact: true }).focus();
+    await page.keyboard.type(unlockCode);
     await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible({
       timeout: 15_000,
     });
