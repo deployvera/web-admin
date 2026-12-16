@@ -11,6 +11,7 @@ import {
   subscribeAdminSecurity,
 } from "../api/client";
 import { ReauthProvider } from "./use-reauth";
+import OtpInput, { EMPTY_OTP } from "../auth/otp-input";
 import { unlockAdminArea } from "../api/admin-unlock";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { readSessionHint } from "../api/session";
@@ -52,6 +53,8 @@ export default function AdminLayout() {
   const [access, setAccess] = useState<Access>("checking");
   const [unlockEpoch, setUnlockEpoch] = useState(0);
   const [code, setCode] = useState("");
+  const [digits, setDigits] = useState(EMPTY_OTP);
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const [password, setPassword] = useState("");
   const [internalMode, setInternalMode] = useState(false);
   const [mfaRequired, setMfaRequired] = useState(true);
@@ -137,10 +140,16 @@ export default function AdminLayout() {
     };
   }, [access, unlockEpoch]);
 
+  const unlock = async (credential: string) => {
+    if (busy) return;
     setBusy(true);
     setError(null);
+    // Gönderilen kod durumda kalmaz; hata olursa yeniden girilir.
+    setCode("");
+    setDigits(EMPTY_OTP);
     try {
       // Aynı sekmede yenileme yapılsa da sunucunun verdiği süre boyunca açık kalır.
+      await unlockAdminArea(credential, internalMode);
       setAccess("granted");
       setPassword("");
     } catch (caught) {
@@ -204,6 +213,10 @@ export default function AdminLayout() {
 
           <form
             method="post"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void unlock(internalMode ? password : recoveryMode ? code : digits.join(""));
+            }}
             className="mt-5 space-y-3"
           >
             {internalMode ? (
@@ -217,11 +230,24 @@ export default function AdminLayout() {
                 aria-label={t("pc.current")}
                 className="adm-input w-full"
               />
+            ) : recoveryMode ? (
               <input
                 autoComplete="one-time-code"
                 autoFocus
                 value={code}
                 onChange={(event) => setCode(event.target.value.replace(/\s/g, ""))}
+                placeholder="xxxxx-xxxxx"
+                aria-label={t("mfa.code")}
+                className="adm-input w-full text-center font-mono text-lg"
+              />
+            ) : (
+              <OtpInput
+                digits={digits}
+                onChange={setDigits}
+                onComplete={(value) => void unlock(value)}
+                disabled={busy}
+                invalid={Boolean(error)}
+                label={t("mfa.code")}
               />
             )}
 
@@ -233,10 +259,25 @@ export default function AdminLayout() {
 
             <button
               type="submit"
+              disabled={busy || (internalMode ? !password : (recoveryMode ? code : digits.join("")).length < 6)}
               className="nv-btn nv-btn-primary w-full"
             >
               {t("ad.unlock")}
             </button>
+
+            {!internalMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoveryMode((value) => !value);
+                  setCode("");
+                  setDigits(EMPTY_OTP);
+                }}
+                className="adm-link-muted block w-full text-center text-xs"
+              >
+                {recoveryMode ? t("mfa.backToCode") : t("mfa.useRecovery")}
+              </button>
+            )}
           </form>
 
           <Link
