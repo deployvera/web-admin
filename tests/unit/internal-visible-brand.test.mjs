@@ -9,6 +9,7 @@ const ROOTS = ["app/clientarea", "app/admin", "app/auth", "app/components", "app
 // Dahili kurulumda engelli ya da yalnızca herkese açık ürüne ait yollar (internal-access.ts, !internalMode kapıları).
 const SKIP_DIRS = [
   "app/clientarea/veyra/", // balon yalnızca !internalMode ile çizilir
+  "app/clientarea/harman/", // Harman paneli Dahili kurulumda hiç açılmaz (harman-mode.tsx BUILD_OFF)
   "app/clientarea/settings/veyra-tokens", // /clientarea/settings/veyra-tokens engelli
   "app/admin/veyra", // /tiramisu/veyra engelli
   "app/admin/newsletter", // /tiramisu/newsletter engelli

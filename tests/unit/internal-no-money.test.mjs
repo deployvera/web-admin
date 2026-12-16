@@ -25,6 +25,7 @@ const ROOTS = ["app/clientarea", "app/admin", "app/auth", "app/components", "app
 const SKIP = [
   "app/clientarea/veyra/", "app/clientarea/settings/veyra-tokens", "app/clientarea/settings/agent-access",
   "app/clientarea/invoices/", // /clientarea/invoices engelli
+  "app/clientarea/harman/", // Harman paneli Dahili kurulumda hiç açılmaz (harman-mode.tsx BUILD_OFF; kapı denetimi aşağıda)
   "app/clientarea/domains/domain-register.tsx", // /clientarea/domains/register engelli
   "app/clientarea/dashboard/referral-card.tsx", // yalnızca !internalMode ile çizilir (dashboard.tsx; kapı denetimi aşağıda)
   "app/clientarea/upgrade-link.tsx", // yalnızca !internalMode kapılı çağrılardan kullanılır (aşağıdaki kapı denetimi sınar)
@@ -160,6 +161,7 @@ test("kapı denetimi: Dahili kurulumda çizilmeyen ücretli bileşenler gerçekt
   assert.match(dash, /!internalMode && unpaid\.map/);
   assert.match(read("app/clientarea/dashboard/dashboard.tsx"), /!internalMode && servicesState\.data && <ErrorTrackingAnnouncement/);
   assert.match(read("app/clientarea/resource-summary.tsx"), /!internalMode && <UpgradeCta/);
+  assert.match(read("app/clientarea/harman/harman-mode.tsx"), /BUILD_OFF = internalMode \|\|/);
   assert.match(read("app/clientarea/domains/domains.tsx"), /canBuy = !internalMode &&/);
   assert.match(read("app/clientarea/deployments/detail-overview-tab.tsx"), /!internalMode && item\.plan_id === "container-free" && !item\.auto_deploy/);
   assert.match(read("app/clientarea/services/service-detail.tsx"), /!internalMode && service\.payment_provider === "PADDLE"/);
