@@ -13,6 +13,7 @@ import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
 import { DateText } from "../components/datetime";
 import { formatPrice } from "../data/plans";
+import { Card, AsyncSection, RefreshButton, Section as FoldSection, StatusBadge } from "../clientarea/ui";
 import { DeployStatus } from "../clientarea/deployments/status";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 import { AdminDeploymentBuilds } from "./deployment-builds";
@@ -127,6 +128,11 @@ const copy = {
   openTicket: { tr: "Talebe git", en: "Open ticket",
  de: "Ticket öffnen",
  fr: "Ouvrir le ticket", zh: "打开工单" },
+  summary: { tr: "Özet", en: "Summary", de: "Übersicht", fr: "Résumé", zh: "概览" },
+  details: { tr: "Ayrıntılar: ülke, dil, kaynak ve IP", en: "Details: country, language, source and IP", de: "Details: Land, Sprache, Quelle und IP", fr: "Détails : pays, langue, source et IP", zh: "详情：国家、语言、来源与 IP" },
+  detailsLead: { tr: "Güvenlik ve kötüye kullanım incelemesi için.", en: "For security and abuse reviews.", de: "Für Sicherheits- und Missbrauchsprüfungen.", fr: "Pour les contrôles de sécurité et d’abus.", zh: "用于安全与滥用审查。" },
+  signupIp: { tr: "Kayıt IP", en: "Sign-up IP", de: "Registrierungs-IP", fr: "IP d’inscription", zh: "注册 IP" },
+  lastIp: { tr: "Son IP", en: "Last IP", de: "Letzte IP", fr: "Dernière IP", zh: "最近 IP" },
 };
 
 const replace = (value: string, vars: Record<string, string>) =>
@@ -211,6 +217,15 @@ export default function AdminUserDetail() {
               <p className="mt-4 text-xs text-panel-muted">{pick(copy.identity)}</p>
               <p className="mt-1 font-semibold text-fg">{[data.user.name, data.user.surname].filter(Boolean).join(" ") || "—"}</p>
               <p className="mt-1 text-xs text-panel-muted">{data.user.status} · {data.user.role}</p>
+            </Card>
+            <Card className="p-5"><KeyRound size={19} className="text-accent" /><p className="mt-4 text-xs text-panel-muted">{pick(copy.contact)}</p><p className="mt-1 font-semibold text-fg">{data.user.phone || "—"}</p><p className="mt-1 truncate text-xs text-panel-muted" title={[data.user.address, data.user.city, data.user.country].filter(Boolean).join(", ")}>{[data.user.city, data.user.country].filter(Boolean).join(", ") || (data.audience?.city || data.audience?.country_name ? [data.audience.city, data.audience.country_name].filter(Boolean).join(", ") : "—")}</p></Card>
+            {!internalMode && <Card className="p-5"><Receipt size={19} className="text-success" /><p className="mt-4 text-xs text-panel-muted">{pick(copy.paidTotal)}</p><p className="mt-1 text-xl font-semibold text-fg">{paidTotals}</p><p className="mt-1 text-xs text-panel-muted">{data.payments.filter((item) => item.status === "SUCCEEDED").length} {pick(copy.payments).toLocaleLowerCase()}</p></Card>}
+            <Card className="p-5"><LogIn size={19} className="text-accent" /><p className="mt-4 text-xs text-panel-muted">{pick(copy.lastLogin)}</p><p className="mt-1 font-semibold text-fg">{(lastLogin?.created_at || data.user.last_login_at) ? <DateText value={lastLogin?.created_at ?? data.user.last_login_at!} withTime /> : "—"}</p><p className="mt-1 text-xs text-panel-muted">Son kullanım: {(data.user.last_active_at || data.audience?.last_seen_at) ? <DateText value={(data.user.last_active_at || data.audience?.last_seen_at)!} withTime /> : "—"}</p></Card>
+          </div>
+
+          <FoldSection collapsible title={pick(copy.details)} description={pick(copy.detailsLead)}>
+            <div className="space-y-2 text-xs text-panel-muted">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 {data.audience?.country_code && (
                   <span className="inline-flex items-center gap-1 rounded bg-elev px-1.5 py-0.5 text-fg">
                     <span>{countryFlag(data.audience.country_code)}</span>
@@ -234,9 +249,14 @@ export default function AdminUserDetail() {
                   {data.audience.landing_path ? `Giriş: ${data.audience.landing_path}` : ""}
                 </p>
               )}
+              <p className="font-mono text-[11px]">{pick(copy.signupIp)}: {data.audience?.signup_ip ?? "—"}{data.audience?.isp ? ` · ${data.audience.isp}` : ""}</p>
+              <p className="font-mono text-[11px]">{pick(copy.lastIp)}: {lastLogin?.ip ?? data.audience?.last_seen_ip ?? "—"}</p>
+            </div>
+          </FoldSection>
 
           <div className="flex flex-wrap gap-2 border-b border-panel-border pb-3">
             {([
+              ["all", pick(copy.summary)],
               ["projects", `Projeler & Hizmetler (${data.deployments.length + data.services.length})`],
               ...(internalMode ? [] : [["billing", `Faturalar & Ödemeler (${data.invoices.length})`] as const]),
               ["security", `Giriş, IP Geçmişi & Destek (${(data.audience?.ip_history?.length ?? 0) + data.logins.length})`],
@@ -280,6 +300,7 @@ export default function AdminUserDetail() {
             </>
           )}
 
+          {tab === "security" && (
               <Section title="Geçmiş IP, bağlantı kaynakları ve ortak IP tespiti" icon={KeyRound}>
                 {!data.audience?.ip_history?.length ? <Empty label={pick(copy.empty)} /> : (
                   <Card className="overflow-hidden">
@@ -353,8 +374,11 @@ export default function AdminUserDetail() {
                   </Card>
                 )}
               </Section>
+          )}
 
+          {(tab === "all" || tab === "security") && (
               <div className="grid gap-8 xl:grid-cols-2">
+                {tab === "security" && <Section title={pick(copy.logins)} icon={LogIn}>{!data.logins.length ? <Empty label={pick(copy.empty)} /> : <Card className="divide-y divide-panel-border">{data.logins.map((login) => { const geo = login.ip ? data.audience?.login_geo?.[login.ip] : undefined; return <div key={login.id} className="p-4"><div className="flex items-center justify-between gap-3"><p className={`text-sm font-medium ${login.success ? "text-success" : "text-danger"}`}>{login.success ? t("ad.loginSuccess") : login.reason || t("ad.loginFailed")}</p><DateText value={login.created_at} withTime /></div><p className="mt-2 font-mono text-xs text-fg">{pick(copy.ip)}: {login.ip || "—"}{geo?.country_code ? <span className="ml-2 font-sans text-panel-muted">({countryFlag(geo.country_code)} {geo.country_code}{geo.city ? ` · ${geo.city}` : ""}{geo.isp ? ` · ${geo.isp}` : ""})</span> : null}</p><p className="mt-1 break-all text-xs text-panel-muted">{pick(copy.device)}: {login.user_agent || "—"}</p></div>; })}</Card>}</Section>}
                 <Section title={pick(copy.tickets)} icon={Gift}>{!data.tickets.length ? <Empty label={pick(copy.empty)} /> : <Card className="divide-y divide-panel-border">{data.tickets.map((ticket) => <div key={ticket.id} className="flex items-center justify-between gap-4 p-4"><div><p className="text-sm font-medium text-fg">{ticket.subject}</p><p className="mt-1 text-xs text-panel-muted">{ticket.department} · {ticket.priority} · {ticket.status}</p></div><Link to={`/tiramisu/tickets/${ticket.id}`} className="adm-btn shrink-0">{pick(copy.openTicket)}<ExternalLink size={12} /></Link></div>)}</Card>}</Section>
               </div>
           )}

@@ -33,6 +33,7 @@ const SKIP = [
   "app/admin/domains.tsx", // /tiramisu/domains engelli: alan adı satışı (kayıt fiyatları, siparişler)
   "app/admin/audience", "app/admin/visitor-behavior.tsx", "app/admin/growth-", // /tiramisu/audience ve /visitors engelli: herkese açık site dönüşüm analitiği
   "app/admin/veyra", "app/admin/newsletter", "app/admin/active-customers", "app/admin/invoices.tsx", "app/admin/plans.tsx",
+  "app/admin/sales-analytics", // yalnızca istatistikler sayfasında !internalMode ile çizilir
   "app/components/site-footer.tsx", "app/components/setup-", "app/components/currency-select.tsx", // herkese açık site / paketli sipariş
 ];
 const MONEY = new RegExp([
@@ -166,7 +167,10 @@ test("kapı denetimi: Dahili kurulumda çizilmeyen ücretli bileşenler gerçekt
   assert.match(read("app/clientarea/settings/settings.tsx"), /\{!internalMode && <>\s*<StatusLine status="planned"\s*label=\{t\("pa\.autoRenew"\)\}/);
   assert.match(read("app/auth/auth-shell.tsx"), /internalMode\s*\? \[t\("auth\.proof2"\), t\("auth\.proof3"\)\]/);
   assert.match(read("app/auth/signup.tsx"), /internalMode \? Promise\.resolve\(\{ plans: \[\]/);
+  // Gelir sayfalarının menü öğeleri (hangi grupta olursa olsun) Internal menüsünden elenir.
   const nav = read("app/admin/admin-nav.ts");
+  const items = nav.match(/\{ to: "\/tiramisu\/(?:invoices|plans|active-customers)"[^\n]+\},?\n/g) ?? [];
+  assert.equal(items.length, 3);
   for (const item of items) assert.match(item, /revenue: true/, item);
 });
 

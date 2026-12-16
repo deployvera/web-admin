@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router";
+import { ArrowLeft, ChevronDown, ChevronRight, LogOut, Lock, Menu, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 import { adminUnlockMillisRemaining, api, clearAdminSecurity, hasValidAdminReauth } from "../api/client";
 import { forgetSession, readSessionHint } from "../api/session";
 import { usePreferences } from "../i18n/context";
@@ -13,6 +14,7 @@ import { usePendingAbuse } from "./pending-abuse";
 import { unlockCountdownLabel, unlockCountdownTickMs } from "./unlock-countdown";
 
 const COLLAPSE_KEY = "deployvera_admin_sidebar";
+const ADVANCED_KEY = "deployvera_admin_advanced";
 
 const copy = {
   search: { tr: "Ara", en: "Search", de: "Suchen", fr: "Rechercher", zh: "搜索" },
@@ -27,6 +29,7 @@ const copy = {
   breadcrumb: { tr: "Konum", en: "Breadcrumb", de: "Pfad", fr: "Fil d’Ariane", zh: "路径" },
   skip: { tr: "İçeriğe geç", en: "Skip to content", de: "Zum Inhalt", fr: "Aller au contenu", zh: "跳到内容" },
   more: { tr: "daha", en: "more", de: "weitere", fr: "de plus", zh: "更多" },
+  advancedHint: { tr: "Analiz ve güvenlik ayrıntıları", en: "Analytics and security details", de: "Analysen und Sicherheitsdetails", fr: "Analyses et détails de sécurité", zh: "分析与安全详情" },
   moreHint: { tr: "Diğer sayfalar aramada", en: "Other pages are in search", de: "Weitere Seiten in der Suche", fr: "Autres pages dans la recherche", zh: "其他页面可在搜索中找到" },
 };
 
@@ -164,6 +167,7 @@ export function AdminShell({
   const { t, pick, lang } = usePreferences();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -176,6 +180,7 @@ export function AdminShell({
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+      setAdvancedOpen(localStorage.getItem(ADVANCED_KEY) === "1");
     } catch {
       /* depolama kapalı olabilir */
     }
@@ -185,6 +190,17 @@ export function AdminShell({
     setCollapsed((value) => {
       try {
         localStorage.setItem(COLLAPSE_KEY, value ? "0" : "1");
+      } catch {
+        /* yok say */
+      }
+      return !value;
+    });
+  };
+
+  const toggleAdvanced = () => {
+    setAdvancedOpen((value) => {
+      try {
+        localStorage.setItem(ADVANCED_KEY, value ? "0" : "1");
       } catch {
         /* yok say */
       }
@@ -221,6 +237,14 @@ export function AdminShell({
 
   // Daraltılmış kenar çubuğu ve "Bugün" grubu her öğeyi gösterir; diğer gruplarda ilk birkaç
   // öğe, etkin sayfa ve rozetli öğe görünür, gerisi komut paletinden açılır.
+  // Kapalı "Gelişmiş" grubunda yalnız etkin sayfa görünür.
+  const isCurrent = (item: AdminNavItem) =>
+    item.end ? location.pathname === item.to : location.pathname === item.to || location.pathname.startsWith(item.to + "/");
+  const navVisible = (group: AdminNavGroup, item: AdminNavItem, index: number) =>
+    group.collapsible
+      ? advancedOpen || isCurrent(item)
+      : collapsed || group.id === "today" || index < PRIMARY_PER_GROUP || Boolean(item.badge) || isCurrent(item);
+  const hiddenCount = (group: AdminNavGroup) => group.items.filter((item, index) => !navVisible(group, item, index)).length;
 
   const closePalette = useCallback(() => setPalette(false), []);
   const shortcut = typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.platform) ? "⌘K" : "Ctrl K";
@@ -252,6 +276,16 @@ export function AdminShell({
         <nav className="adm-nav" aria-label={t("ad.title")}>
           {navigation.map((group) => (
             <div key={group.id} className="adm-nav-group" role="group" aria-label={pick(group.title)}>
+              {group.collapsible ? (
+                <button type="button" className="adm-nav-link adm-nav-toggle" onClick={toggleAdvanced} aria-expanded={advancedOpen} title={`${pick(group.title)} · ${pick(copy.advancedHint)}`}>
+                  <SlidersHorizontal size={16} aria-hidden="true" />
+                  <span className="adm-nav-text">{pick(group.title)}</span>
+                  <ChevronDown size={14} aria-hidden="true" className="adm-nav-chevron" />
+                </button>
+              ) : (
+                <p className="adm-nav-label">{pick(group.title)}</p>
+              )}
+              {group.items.filter((item, index) => navVisible(group, item, index)).map((item) => {
                 const Icon = item.icon;
                 const text = navLabel(item, t, pick);
                 const badgeSource = item.badge === "abuseQuarantine" ? abuse : item.badge === "pendingTickets" ? pending : null;
@@ -274,6 +308,7 @@ export function AdminShell({
                   </NavLink>
                 );
               })}
+              {!group.collapsible && hiddenCount(group) > 0 && (
                 <button type="button" className="adm-nav-more" onClick={() => { setDrawer(false); setPalette(true); }} title={pick(copy.moreHint)}>
                   +{hiddenCount(group)} {pick(copy.more)}
                   <kbd aria-hidden="true">{shortcut}</kbd>

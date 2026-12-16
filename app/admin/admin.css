@@ -466,6 +466,9 @@ a.adm-row:hover { background: var(--color-panel-hover); }
 }
 .adm-nav-more:hover { background: var(--dv-surface-sunken); color: var(--color-fg); }
 .adm-nav-more kbd { margin-left: auto; }
+.adm-nav-toggle .adm-nav-chevron { margin-left: auto; transition: transform 150ms var(--ease-out); }
+.adm-nav-toggle[aria-expanded="true"] .adm-nav-chevron { transform: rotate(180deg); }
+.adm-shell[data-collapsed="true"] .adm-nav-toggle .adm-nav-chevron { display: none; }
 .adm-shell .adm-topbar {
   background: color-mix(in srgb, var(--dv-canvas) 74%, transparent);
   backdrop-filter: blur(var(--dv-blur)); -webkit-backdrop-filter: blur(var(--dv-blur));

@@ -32,9 +32,12 @@ test.describe("gerçek yönetici MFA ve kilit oturumu", () => {
     await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible({
       timeout: 15_000,
     });
+    // Satış analitiği ana sayfada değil, Gelişmiş > Ayrıntılı istatistikler sayfasında.
+    await page.goto("/tiramisu/stats");
     await expect(page.getByRole("heading", { name: "Satış performansı" })).toBeVisible();
     await expect(page.getByText(/^st\./)).toHaveCount(0);
 
+    await page.goto("/tiramisu");
     await page.reload();
     await expect(page.getByRole("heading", { name: "Genel bakış" })).toBeVisible({
       timeout: 15_000,

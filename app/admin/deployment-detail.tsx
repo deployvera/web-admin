@@ -2,6 +2,7 @@ import { confirmAction } from "../components/confirmation-dialog";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+  AlertTriangle, ArrowLeft, ChevronDown, ExternalLink, GitBranch, Mail, Play, RefreshCw,
   Network, Rocket, Send, Server, Square, Terminal, UserRound,
 } from "lucide-react";
 import { adminActionIntent, api, type AdminDeployment } from "../api/client";
@@ -22,6 +23,7 @@ import { internalMode } from "../lib/internal-mode";
 import { PublicAccessCard } from "./public-access-card";
 
 const copy = {
+  trafficTitle: { tr: "Ayrıntılar: trafik, ülkeler ve ziyaretçi IP'leri (30 gün)", en: "Details: traffic, countries and visitor IPs (30 days)", de: "Details: Traffic, Länder und Besucher-IPs (30 Tage)", fr: "Détails : trafic, pays et IP des visiteurs (30 jours)", zh: "详情：流量、国家与访客 IP（30 天）" },
   back: { tr: "Dağıtımlara dön", en: "Back to deployments",
  de: "Zurück zu den Bereitstellungen",
  fr: "Retour aux déploiements", zh: "返回部署列表" },
@@ -99,6 +101,102 @@ const siteUrl = (deployment: AdminDeployment) => deployment.custom_domain
   ? safeExternalUrl(deployment.custom_domain, true)
   : safeExternalUrl(deployment.domain);
 
+/** Proje trafiği, ülkeler ve ziyaretçi IP'leri: kapalı gelir, açılınca çekilir (ana akışta gereksiz yük). */
+function TrafficDetails({ deploymentId }: { deploymentId: string }) {
+  const { pick } = usePreferences();
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="calm-section dv-section dv-section--fold motion-details" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <span className="dv-section__title">{pick(copy.trafficTitle)}</span>
+        <ChevronDown size={16} aria-hidden="true" className="dv-section__chev" />
+      </summary>
+      {open && <TrafficReport deploymentId={deploymentId} />}
+    </details>
+  );
+}
+
+function TrafficReport({ deploymentId }: { deploymentId: string }) {
+  const state = useApi(() => api.adminDeploymentTraffic(deploymentId, 30).then((r) => r.traffic), [deploymentId], { keepDataOnError: true });
+  const traffic = state.data;
+  if (!traffic) return <p className="dv-section__body text-xs text-panel-muted">{state.error ? "—" : "…"}</p>;
+  return (
+    <div className="dv-section__body space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-fg">Proje Trafik ve Ziyaretçi Analitiği (Son 30 Gün)</h2>
+                <p className="text-xs text-panel-muted">Bu projeye gelen HTTP istekleri, durum kodları, ülkeler ve ziyaretçi IP adresleri.</p>
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs">
+                <span className="rounded-lg bg-elev px-3 py-1.5 font-semibold text-fg">
+                  Toplam İstek: <span className="text-accent">{traffic.total_requests.toLocaleString("tr-TR")}</span>
+                </span>
+                <span className="rounded-lg bg-elev px-3 py-1.5 font-semibold text-fg">
+                  Benzersiz IP: <span className="text-accent">{traffic.unique_ips.toLocaleString("tr-TR")}</span>
+                </span>
+                <span className="rounded-lg bg-elev px-3 py-1.5 font-mono text-fg">
+                  <span className="text-success">2xx: {traffic.status_2xx}</span>
+                  {" · "}
+                  <span className="text-warning">4xx: {traffic.status_4xx}</span>
+                  {" · "}
+                  <span className={traffic.status_5xx > 0 ? "text-danger font-semibold" : "text-panel-muted"}>5xx: {traffic.status_5xx}</span>
+                </span>
+              </div>
+            </div>
+
+            {traffic.top_countries.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {traffic.top_countries.map((c) => (
+                  <span key={c.country_code} className="inline-flex items-center gap-1.5 rounded-lg border border-panel-border bg-panel-bg px-2.5 py-1 text-xs text-fg">
+                    <span>{countryFlag(c.country_code)}</span>
+                    <span className="font-mono text-accent">{c.country_code}</span>
+                    <span>{c.country_name}</span>
+                    <span className="text-panel-muted">· {c.requests} istek ({c.unique_ips} IP)</span>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {traffic.top_visitors.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[680px] text-xs">
+                  <thead>
+                    <tr className="border-b border-panel-border text-left uppercase tracking-wider text-panel-muted">
+                      <th className="py-2 pr-3">Ziyaretçi IP</th>
+                      <th className="py-2 px-3">Ülke / Şehir</th>
+                      <th className="py-2 px-3">İSS (ISP)</th>
+                      <th className="py-2 px-3 text-right">İstek</th>
+                      <th className="py-2 px-3 text-right">2xx / 4xx / 5xx</th>
+                      <th className="py-2 pl-3 text-right">Son Erişim</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {traffic.top_visitors.map((v) => (
+                      <tr key={v.ip} className="border-b border-panel-border/60 last:border-0">
+                        <td className="py-2 pr-3 font-mono font-medium text-fg">{v.ip}</td>
+                        <td className="py-2 px-3 text-fg">
+                          {countryFlag(v.country_code)} {v.country_code} · {v.city !== "Bilinmiyor" ? `${v.city}, ` : ""}{v.country_name}
+                        </td>
+                        <td className="py-2 px-3 text-panel-muted">{v.isp || "—"}</td>
+                        <td className="py-2 px-3 text-right font-semibold tabular-nums text-fg">{v.requests}</td>
+                        <td className="py-2 px-3 text-right font-mono tabular-nums text-panel-muted">
+                          {v.status_2xx} / {v.status_4xx} / {v.status_5xx}
+                        </td>
+                        <td className="py-2 pl-3 text-right text-panel-muted">
+                          {v.last_seen_at ? <DateText value={v.last_seen_at} withTime /> : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-xs text-panel-muted">Son 30 günde bu projeye kaydedilmiş harici HTTP isteği bulunmuyor.</p>
+            )}
+    </div>
+  );
+}
+
 export default function AdminDeploymentDetail() {
   const { id = "" } = useParams();
   const { t, pick } = usePreferences();
@@ -160,6 +258,7 @@ export default function AdminDeploymentDetail() {
 
         {internalMode && <PublicAccessCard deploymentId={id} name={deployment.name} internalUrl={deployment.domain} />}
 
+        <TrafficDetails deploymentId={id} />
 
         <DeploymentSecurityNoticeForm key={id} deploymentId={id} />
 
