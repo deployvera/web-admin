@@ -27,6 +27,7 @@ const SKIP = [
   "app/clientarea/invoices/", // /clientarea/invoices engelli
   "app/clientarea/harman/", // Harman paneli Dahili kurulumda hiç açılmaz (harman-mode.tsx BUILD_OFF; kapı denetimi aşağıda)
   "app/clientarea/domains/domain-register.tsx", // /clientarea/domains/register engelli
+  "app/clientarea/dashboard/plan-notices.ts", // deneme/ücretsiz paket notları: dashboard.tsx'te yalnızca !internalMode ile, Harman'da hiç çizilmez
   "app/clientarea/dashboard/referral-card.tsx", // yalnızca !internalMode ile çizilir (dashboard.tsx; kapı denetimi aşağıda)
   "app/clientarea/upgrade-link.tsx", // yalnızca !internalMode kapılı çağrılardan kullanılır (aşağıdaki kapı denetimi sınar)
   "app/clientarea/dashboard/error-tracking-announcement", // duyuru: dashboard.tsx'te yalnızca !internalMode ile çizilir (kapı denetimi aşağıda)
