@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { api, hasValidAdminReauth, setAdminReauth, type ReauthIntent } from "../api/client";
 import { apiMessage, type ApiMessage } from "../api/errors";
 import { usePreferences } from "../i18n/context";
+import OtpInput, { EMPTY_OTP, OTP_LENGTH } from "../auth/otp-input";
 
 /**
  * Admin DEĞİŞİKLİK işlemlerinden önce "şifre + TOTP" ile ikinci onay.
@@ -37,6 +38,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
   const { t, pick } = usePreferences();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
+  const [digits, setDigits] = useState(EMPTY_OTP);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiMessage | null>(null);
 
@@ -54,6 +56,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
     pending.current = null;
     setOpen(false);
     setPassword("");
+    setDigits(EMPTY_OTP);
     setError(null);
   }, []);
 
@@ -97,8 +100,11 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
     return startReauth(intent);
   }, [startReauth]);
 
+  const submit = async (code: string) => {
+    if (busy || !password) return;
     setBusy(true);
     setError(null);
+    setDigits(EMPTY_OTP);
     try {
       const intent = pending.current?.intent;
       const result = await api.adminReauth(password, code, intent);
@@ -110,6 +116,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
       pending.current = null;
       setOpen(false);
       setPassword("");
+      setDigits(EMPTY_OTP);
     } catch (caught) {
       setError(apiMessage(caught));
     } finally {
@@ -139,6 +146,7 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
               </button>
             </div>
 
+            <form onSubmit={(event) => { event.preventDefault(); void submit(digits.join("")); }} className="mt-5 space-y-3">
               <div>
                 <label className="block text-xs font-medium text-panel-muted">
                   {t("pc.current")}
@@ -153,12 +161,23 @@ export function ReauthProvider({ children, mfaRequired }: { children: React.Reac
                 />
               </div>
 
+              {mfaRequired && (
+                <OtpInput
+                  digits={digits}
+                  onChange={setDigits}
+                  onComplete={(code) => void submit(code)}
+                  disabled={busy}
+                  invalid={Boolean(error)}
+                  autoFocus={false}
+                  label={t("ad.reauthCode")}
                 />
+              )}
 
               {error && <p className="text-xs text-danger">{t(error.key, error.vars)}</p>}
 
               <button
                 type="submit"
+                disabled={busy || !password || (mfaRequired && digits.join("").length !== OTP_LENGTH)}
                 className="nv-btn nv-btn-primary w-full"
               >
                 {busy ? t("auth.pending") : t("ad.reauthConfirm")}
