@@ -11,5 +11,14 @@ test("admin görüntüleme bileşenleri şifre sormaz", async () => {
   }
 });
 
+// Kurucu kararı (2026-12-16): destek yanıtı ve talep durumu da şifre sormaz; yalnız yönetim kilidi yeter.
+test("talep yanıtı ve durum değişikliği şifre sormaz", async () => {
   const detail = await read("app/admin/ticket-detail.tsx");
+  assert.doesNotMatch(detail, /ensureReauth/);
+  const client = await read("app/api/client.ts");
+  for (const fn of ["adminReplyTicket", "adminSetTicketStatus"]) {
+    const start = client.indexOf(`  ${fn}: `);
+    assert.ok(start > 0, fn);
+    assert.doesNotMatch(client.slice(start, client.indexOf("}),", start)), /reauth: true/, fn);
+  }
 });
