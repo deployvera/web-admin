@@ -7,6 +7,7 @@ import { usePreferences } from "../i18n/context";
 import { LanguageSelect, ThemeToggle } from "../components/preference-controls";
 import { BRAND_NAME, LogoMark, LogoWordmark } from "../components/logo";
 import { CommandPalette } from "./command-palette";
+import { AdminQueueChip } from "./queue-chip";
 import { findAdminNav, navLabel, visibleAdminNav, type AdminNavGroup, type AdminNavItem } from "./admin-nav";
 import { pendingCopy, usePendingTickets } from "./pending-tickets";
 import { abuseCopy } from "./abuse-signals";
@@ -369,6 +370,8 @@ export function AdminShell({
             <span className="adm-search-text">{pick(copy.search)}</span>
             <kbd>{shortcut}</kbd>
           </button>
+
+          <AdminQueueChip />
 
           <div className="adm-topbar-tools">
             <UnlockStatus onLock={onLock} />

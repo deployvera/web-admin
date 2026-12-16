@@ -110,6 +110,22 @@
 .adm-search-text { display: none; }
 .adm-search kbd { display: none; }
 .adm-topbar-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.adm-queue-chip {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px; border-radius: 999px; flex: none;
+  border: 1px solid var(--color-panel-border); background: none; color: var(--color-fg-muted); font-size: 12.5px; white-space: nowrap; cursor: pointer;
+  transition: border-color 100ms var(--ease-out), color 100ms var(--ease-out), background-color 100ms var(--ease-out);
+}
+.adm-queue-chip:hover, .adm-queue-chip[aria-expanded="true"] { color: var(--color-fg); background: var(--color-panel-hover); }
+.adm-queue-chip:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.adm-queue-chip-dot { width: 6px; height: 6px; border-radius: 999px; flex: none; background: var(--color-accent); }
+.adm-queue-chip[data-tone="quiet"] .adm-queue-chip-dot { animation: adm-queue-pulse 1.6s ease-in-out infinite; }
+.adm-queue-chip[data-tone="warn"] { color: var(--color-warning); border-color: color-mix(in srgb, var(--color-warning) 38%, transparent); background: color-mix(in srgb, var(--color-warning) 10%, transparent); }
+.adm-queue-chip[data-tone="warn"] .adm-queue-chip-dot { background: var(--color-warning); }
+.adm-queue-chip[data-tone="bad"] { color: var(--color-danger); border-color: color-mix(in srgb, var(--color-danger) 38%, transparent); background: color-mix(in srgb, var(--color-danger) 10%, transparent); }
+.adm-queue-chip[data-tone="bad"] .adm-queue-chip-dot { background: var(--color-danger); }
+@keyframes adm-queue-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .adm-queue-chip-dot { animation: none !important; } }
+@media (max-width: 639px) { .adm-queue-chip { padding: 0 9px; gap: 6px; } .adm-queue-chip-word { display: none; } }
 .adm-lang, .adm-theme, .adm-lock-btn { display: none; }
 .adm-drawer-prefs { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 1023px) { .adm-crumbs li svg { display: none; } }

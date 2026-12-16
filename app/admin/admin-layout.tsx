@@ -304,6 +304,7 @@ export default function AdminLayout() {
   return (
     <AdminShell internalMode={internalMode} onLock={lock}>
       <ReauthProvider mfaRequired={mfaRequired}>
+        <Outlet />
       </ReauthProvider>
     </AdminShell>
   );
