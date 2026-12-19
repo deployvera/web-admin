@@ -13,6 +13,8 @@ import { isReauthCancelled, useReauth } from "./use-reauth";
 import { SalesAnalytics } from "./sales-analytics";
 import { internalMode } from "../lib/internal-mode";
 import { STATS_LABEL } from "./admin-nav";
+import { hc } from "../clientarea/harman/copy";
+import { REASON_COPY } from "../clientarea/harman/classic-switch";
 
 /** bigint ve NUMERIC alanlar API'de metin döner. */
 const num = (value: string | null | undefined) => Number(value ?? 0) || 0;
@@ -98,6 +100,7 @@ export default function AdminStats() {
   })();
 
   const activity = useApi(() => api.adminAudit({ limit: 8 }).then((r) => r.entries.slice(0, 8)), []);
+  const reviews = useApi(() => api.adminFeedback(), []);
   usePolling(() => {
     void activity.refresh();
     void reviews.refresh();
@@ -239,17 +242,36 @@ export default function AdminStats() {
                   )}
                 </Card>}
 
+                {reviews.data && reviews.data.reviews.length > 0 && (
                   <Card className="p-5 sm:p-6">
                     <h2 className="text-sm font-semibold text-fg">
                       {pick({ tr: "Kullanıcı Deneyim Yorumları", en: "Customer Reviews", de: "Kundenbewertungen", fr: "Avis clients", zh: "用户评价" })}
                     </h2>
                     <div className="mt-3 divide-y divide-panel-border">
+                      {reviews.data.reviews.slice(0, 8).map((rev) => (
                         <div key={rev.id} className="py-3 first:pt-0 last:pb-0">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span className="font-medium text-fg">{rev.user_email} {rev.deployment_name ? `· ${rev.deployment_name}` : ""}</span>
                             <span className="text-amber-400">{"★".repeat(rev.rating)}{"☆".repeat(5 - rev.rating)}</span>
                           </div>
                           <p className="mt-1 text-sm text-panel-muted">{rev.comment}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                )}
+
+                {reviews.data?.uiFeedback && reviews.data.uiFeedback.length > 0 && (
+                  <Card className="p-5 sm:p-6">
+                    <h2 className="text-sm font-semibold text-fg">
+                      {pick({ tr: "Eski görünüme geçenler", en: "Left the new view", de: "Zur klassischen Ansicht gewechselt", fr: "Retour à la vue classique", zh: "切回经典视图的用户" })}
+                    </h2>
+                    <div className="mt-3 divide-y divide-panel-border">
+                      {reviews.data.uiFeedback.slice(0, 8).map((item) => (
+                        <div key={item.id} className="py-3 first:pt-0 last:pb-0">
+                          <span className="text-xs font-medium text-fg">{item.user_email}</span>
+                          <p className="mt-1 text-xs text-panel-muted">{item.reasons.map((reason) => pick(hc[REASON_COPY[reason] ?? "reasonOther"])).join(" · ")}</p>
+                          {item.note && <p className="mt-1 text-sm text-panel-muted">{item.note}</p>}
                         </div>
                       ))}
                     </div>
