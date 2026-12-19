@@ -106,6 +106,7 @@ test('visitors page explains the empty state, shows consent count and last event
   await page.goto('/tiramisu/visitors');
   await unlock(page);
   const notice = page.locator('[data-measurement-notice="empty"]');
+  await expect(notice).toContainText('2026-12-08 tarihinde güncellendi');
   await expect(notice).toContainText('onay veren hesaplı kullanıcı: 3');
   await expect(page.locator('[data-last-event]')).toContainText('henüz yok');
   const dir = process.env.GROWTH_SHOT_DIR;
