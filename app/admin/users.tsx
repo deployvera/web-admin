@@ -11,6 +11,7 @@ import { ListRows, ListToolbar, listCopy } from "./list-kit";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 import { internalMode } from "../lib/internal-mode";
 import { countryFlag } from "./audience-map";
+import { GiftDialog } from "./gift-dialog";
 
 const STATUS_TONES: Record<string, string> = {
   ACTIVE: "adm-pill-ok",
@@ -225,6 +226,7 @@ export default function AdminUsers() {
   const [error, setError] = useState<ApiMessage | null>(null);
   const [resetting, setResetting] = useState<AdminUser | null>(null);
   const [piloting, setPiloting] = useState<AdminUser | null>(null);
+  const [gifting, setGifting] = useState<AdminUser | null>(null);
   const [scope, setScope] = useState<"VERIFIED" | "PENDING">("VERIFIED");
 
   // Yazmayı bitirdikten kısa süre sonra aramayı gönderir. Böylece Enter'a
@@ -319,6 +321,7 @@ export default function AdminUsers() {
                     </Link>
                   }
                   menu={verified ? [
+                    ...(!internalMode ? [{ label: t("ad.giftService"), disabled: busy === user.id || !(plansState.data?.length), onSelect: () => setGifting(user) }] : []),
                     ...(!internalMode ? [{
                       label: user.github_login ? pick(pilotCopy.grant) : `${pick(pilotCopy.grant)} (${pick(pilotCopy.githubRequired)})`,
                       disabled: busy === user.id || !user.github_login || Number(user.service_count) > 0 || (pilotState.data?.pilot.remaining ?? 0) <= 0,
@@ -341,6 +344,7 @@ export default function AdminUsers() {
           onDone={() => void state.reload()}
         />
       )}
+      {!internalMode && gifting && plansState.data && <GiftDialog user={gifting} plans={plansState.data} onClose={() => setGifting(null)} onDone={() => { setGifting(null); void state.reload(); }} />}
       {!internalMode && piloting && <PilotDialog user={piloting} onClose={() => setPiloting(null)} onDone={() => { setPiloting(null); void Promise.all([state.reload(), pilotState.reload()]); }} />}
     </div>
   );

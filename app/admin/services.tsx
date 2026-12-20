@@ -33,10 +33,27 @@ function serviceFilterFrom(value: string | null): (typeof FILTERS)[number] {
   return FILTERS.find((item) => item === normalized) ?? null;
 }
 
+/** Yönetici hediyesi (API `is_complimentary_grant`); süre bitince ücretli aboneliğe geçer. */
+const isGift = (row: AdminService) => !internalMode && row.is_complimentary_grant === true;
 
 const revokeCopy = {
   action: { tr: "Hediyeyi geri al", en: "Revoke gift", de: "Geschenk widerrufen", fr: "Révoquer l'offre", zh: "撤回赠送" },
   confirm: {
+    tr: "Müşteriye e-posta gönderilecek ve hizmet 30 gün daha ücretsiz kalacak, sonra ödeme gerekecek. Devam edilsin mi?",
+    en: "The customer will be emailed and the service stays free for 30 more days, then needs payment. Continue?",
+    de: "Der Kunde wird per E-Mail informiert und der Dienst bleibt noch 30 Tage kostenlos, danach ist eine Zahlung nötig. Fortfahren?",
+    fr: "Le client sera prévenu par e-mail et le service reste gratuit 30 jours de plus, puis un paiement sera nécessaire. Continuer ?",
+    zh: "将向客户发送邮件，服务再免费保留 30 天，之后需要付款。是否继续？",
+  },
+  freeUntil: { tr: "Ücretsiz bitiş", en: "Free until", de: "Kostenlos bis", fr: "Gratuit jusqu'au", zh: "免费至" },
+  freeForever: { tr: "Ücretsiz (süresiz)", en: "Free (no end date)", de: "Kostenlos (unbefristet)", fr: "Gratuit (sans fin)", zh: "免费（无期限）" },
+  revoked: { tr: "Geri alındı", en: "Revoked", de: "Widerrufen", fr: "Révoquée", zh: "已撤回" },
+  notSent: {
+    tr: "Geri alma kaydedildi ama müşteri e-postası gönderilmedi (daha önce gönderilmiş ya da gönderilemedi). Gerekirse işlemi tekrar dene.",
+    en: "Revoke saved but no customer email was sent (already sent earlier, or delivery failed). Retry if needed.",
+    de: "Widerruf gespeichert, aber keine Kunden-E-Mail gesendet (bereits früher gesendet oder Zustellung fehlgeschlagen). Bei Bedarf erneut versuchen.",
+    fr: "Révocation enregistrée mais aucun e-mail envoyé au client (déjà envoyé ou échec d'envoi). Réessayez si besoin.",
+    zh: "撤回已保存，但未发送客户邮件（此前已发送或发送失败）。必要时重试。",
   },
 };
 
@@ -48,6 +65,7 @@ export default function AdminServices() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<ApiMessage | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const state = useApi(
     () => api.adminServices(filter ?? undefined).then((r) => r.services.filter((service) => service.status !== "TERMINATED")),
     [filter],
@@ -80,8 +98,11 @@ export default function AdminServices() {
     if (!(await confirmAction(pick(revokeCopy.confirm)))) return;
     setBusy(row.id);
     setError(null);
+    setNotice(null);
     try {
       await ensureReauth(adminActionIntent.revokeComplimentary(row.id));
+      const result = await api.adminRevokeComplimentary(row.id);
+      if (!result.customerNotified) setNotice(pick(revokeCopy.notSent));
       await state.reload();
     } catch (caught) {
       if (isReauthCancelled(caught)) return;
@@ -116,6 +137,7 @@ export default function AdminServices() {
       />
 
       {error && <p className="text-sm text-danger">{t(error.key, error.vars)}</p>}
+      {notice && <p className="text-sm text-warning">{notice}</p>}
 
       <AsyncSection
         state={state}
@@ -149,6 +171,9 @@ export default function AdminServices() {
                         <span>{planText}</span>
                         {!internalMode && <span>{formatPrice(Number(row.unit_price) || 0, lang, row.currency)} · {t(row.billing_cycle === "YEARLY" ? "sv.yearly" : "sv.monthly")}</span>}
                         <span>{row.deployment_count} {pick(listCopy.apps)}</span>
+                        {isGift(row) ? (
+                          <span>{row.period_ends_at ? <>{pick(revokeCopy.freeUntil)}: <DateText value={row.period_ends_at} /></> : pick(revokeCopy.freeForever)}{row.complimentary_revoked_at ? ` · ${pick(revokeCopy.revoked)}` : ""}</span>
+                        ) : !internalMode && row.period_ends_at && <span>{pick(listCopy.renews)}: <DateText value={row.period_ends_at} /></span>}
                         <span className="font-mono">{t("sd.serviceId")}: DV-{row.id.slice(0, 8).toUpperCase()}</span>
                       </>
                     }

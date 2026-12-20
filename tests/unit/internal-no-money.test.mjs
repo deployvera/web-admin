@@ -60,6 +60,7 @@ const ALLOWLIST = [
   ["app/admin/user-detail.tsx", "已支付", "Fatura durumu etiketi; yalnız fatura tablosunda, o da internalMode'da çizilmez"],
   ["app/admin/user-detail.tsx", "Non payé", "Fatura durumu etiketi; yalnız fatura tablosunda, o da internalMode'da çizilmez"],
   ["app/admin/user-detail.tsx", "未支付", "Fatura durumu etiketi; yalnız fatura tablosunda, o da internalMode'da çizilmez"],
+  ["app/admin/gift-dialog.tsx", "", "Ücretsiz hizmet formu; yalnız users.tsx içinde !internalMode kapısında çizilir"],
   ["app/admin/users.tsx", "授予试用", "Deneme hediye düğmesi etiketi; düğme !internalMode kapısında (users.tsx)"],
   ["app/clientarea/deployments/public-port.tsx", "No free port slots", "Boş port yuvası anlamında; ücretsiz paketle ilgisi yok"],
   ["app/clientarea/dashboard/getting-started.tsx", "Activate a plan", "Dahili kurulumda INTERNAL_FIRST_STEP ile değiştirilen ilk adımın üretim metni"],
