@@ -95,6 +95,13 @@ export default function AdminTickets() {
                         <span>{ticket.user_name || t("tk.customer")}</span>
                         <span>{ticket.department}</span>
                         <DateText value={ticket.updated_at} withTime />
+                        {ticket.status === "WAITING_CUSTOMER" && (
+                          <span>
+                            {ticket.customer_last_seen_at && ticket.customer_last_seen_at >= ticket.updated_at
+                              ? pick({ tr: "Görüldü", en: "Seen", de: "Gesehen", fr: "Vu", zh: "已读" })
+                              : pick({ tr: "Henüz görülmedi", en: "Not seen yet", de: "Noch nicht gesehen", fr: "Pas encore vu", zh: "尚未查看" })}
+                          </span>
+                        )}
                         {isMcpFeedback(ticket) && (
                           <span>
                             {pick(mcpFeedbackCopy.tag)}

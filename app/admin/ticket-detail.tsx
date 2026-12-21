@@ -18,6 +18,7 @@ const badgeStatus = (status: ApiTicket["status"]) =>
       : "open";
 
 export default function AdminTicketDetail() {
+  const { t, pick } = usePreferences();
   const { id = "" } = useParams();
   const state = useApi(
     () => api.adminTicket(id).then((result) => result.ticket),
@@ -117,6 +118,18 @@ export default function AdminTicketDetail() {
                         attachments={message.attachments}
                         onDownload={download}
                       />
+                      {support && (
+                        <p className="mt-1 text-[11px] text-panel-muted">
+                          {ticket.customer_last_seen_at && ticket.customer_last_seen_at >= message.created_at ? (
+                            <>
+                              {pick({ tr: "Görüldü", en: "Seen", de: "Gesehen", fr: "Vu", zh: "已读" })} ·{" "}
+                              <DateText value={ticket.customer_last_seen_at} withTime />
+                            </>
+                          ) : (
+                            pick({ tr: "Henüz görülmedi", en: "Not seen yet", de: "Noch nicht gesehen", fr: "Pas encore vu", zh: "尚未查看" })
+                          )}
+                        </p>
+                      )}
                     </div>
                   </div>
                 );
