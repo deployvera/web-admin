@@ -74,6 +74,7 @@ export function AdminRuntimeLogs({ deploymentId }: { deploymentId: string }) {
           </button>
         </div>
       </div>
+      <LogOutput className="log-dark max-h-[34rem] min-h-48 overflow-auto whitespace-pre-wrap break-words p-5 font-mono text-[11px] leading-relaxed text-[#d7dde3]">
         {state.error ? pick(copy.error) : state.data?.trim() || (state.loading ? pick({ tr: "Log yükleniyor…", en: "Loading logs…",
  de: "Protokolle werden geladen...",
  fr: "Chargement des journaux...", zh: "正在加载日志…" }) : pick(copy.empty))}

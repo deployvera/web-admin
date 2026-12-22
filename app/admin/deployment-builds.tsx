@@ -136,6 +136,7 @@ function AdminBuildRow({ deploymentId, build, defaultOpen = false }: { deploymen
               <BuildFailureNotice diagnosis={build.failureDiagnosis || { code: "unknown", confidence: "possible" }} expanded />
             </div>
           )}
+          <LogOutput className="log-dark mt-2 max-h-96 overflow-auto whitespace-pre-wrap break-words px-4 pb-4 font-mono text-[11px] leading-relaxed text-[#d7dde3]">
             {loading ? pick({ tr: "Derleme logu yükleniyor…", en: "Loading build log…",
  de: "Build-Protokoll wird geladen…",
  fr: "Chargement du journal de build…", zh: "正在加载构建日志…" })

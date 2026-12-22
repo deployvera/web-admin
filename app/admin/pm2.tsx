@@ -12,6 +12,7 @@ import { PM2_LABEL } from "./admin-nav";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 import { ADMIN_USER_SUFFIX } from "./adopt-resources";
 import { BULK_LABEL, NO_OWNER_LABEL, OWNER_COLUMN_LABEL, OWNER_PLACEHOLDER, bulkConfirmMessage, bulkItemCount, canBulkAssign, hostOffersKind, ownerSelectOptions, ownerValue } from "./pm2-owners";
+import { LogOutput } from "../clientarea/deployments/log-output";
 
 export function meta() {
   return [{ title: `${PM2_LABEL.tr} — ${brandName()}` }, { name: "robots", content: "noindex, nofollow" }];
@@ -83,6 +84,7 @@ function LogDrawer({ host, kind, name, onClose }: { host: string; kind: Pm2Kind;
       <div className="min-h-0 flex-1 overflow-auto p-4">
         {state.error ? <p className="text-sm text-danger">{t(state.error.key)}</p>
           : state.loading && !state.data ? <p className="text-sm text-panel-muted">…</p>
+          : <LogOutput className="whitespace-pre-wrap break-words p-3 font-mono text-xs leading-relaxed text-fg">{lines.length ? lines.join("\n") : pick(copy.noLines)}</LogOutput>}
       </div>
     </aside>
   );
