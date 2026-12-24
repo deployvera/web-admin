@@ -23,6 +23,7 @@ test("nav entry is Internal-only and sits next to temporary accounts and pm2", (
 test("route is Internal-only, declared, and not blocked", () => {
   assert.equal(isInternalOnlyPath("/tiramisu/adopt"), true);
   assert.equal(isInternalBlockedPath("/tiramisu/adopt"), false);
+  assert.match(readFileSync("app/admin/routes.ts", "utf8"), /route\("adopt", "admin\/adopt\.tsx"\)/);
 });
 
 test("type badge, status tone and button state", () => {

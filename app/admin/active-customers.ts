@@ -4,6 +4,8 @@
  * panel yalnız sıralı listeyi gösterir. Tam e-posta yalnız admin kilidi açıkken gelir; CSV dışa aktarım ve toplu gönderim yoktur.
  */
 
+import type { ActiveCustomer } from "../shared/admin-types.ts";
+export type { ActiveCustomer, ActiveCustomersResponse } from "../shared/admin-types.ts";
 
 export const ACTIVE_WINDOWS = [7, 14, 30] as const;
 export type ActiveWindow = (typeof ACTIVE_WINDOWS)[number];

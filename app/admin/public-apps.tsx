@@ -11,6 +11,7 @@ import { brandName } from "../lib/brand";
 import { safeExternalUrl } from "../lib/safe-external-url";
 import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../clientarea/ui";
 import { isReauthCancelled, useReauth } from "./use-reauth";
+import { pageCopy as page, publicAccessCopy as copy, publicAccessErrorText } from "../shared/public-access";
 
 export function meta() {
   return [{ title: `${page.title.tr} — ${brandName()}` }, { name: "robots", content: "noindex, nofollow" }];

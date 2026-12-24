@@ -36,6 +36,7 @@ const SKIP = [
   "app/admin/audience", "app/admin/visitor-behavior.tsx", "app/admin/growth-", // /tiramisu/audience ve /visitors engelli: herkese açık site dönüşüm analitiği
   "app/admin/veyra", "app/admin/newsletter", "app/admin/active-customers", "app/admin/invoices.tsx", "app/admin/plans.tsx",
   "app/admin/sales-analytics", // yalnızca istatistikler sayfasında !internalMode ile çizilir
+  "app/admin/routes.ts", // yalnız rota tanımı (dosya yolları), ekran metni yok
   "app/components/site-footer.tsx", "app/components/setup-", "app/components/currency-select.tsx", // herkese açık site / paketli sipariş
 ];
 const MONEY = new RegExp([

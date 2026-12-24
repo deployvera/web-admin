@@ -34,4 +34,5 @@ test("all five locales have the full copy, labels and levels; route and nav exis
   assert.equal(abuseCopy("tr").label("COMPROMISE_SUSPECTED"), "ELE GEÇİRİLME");
   assert.equal(abuseCopy("tr").label("UNDETERMINED"), "BELİRSİZ");
   assert.match(readFileSync(new URL("../../app/admin/admin-nav.ts", import.meta.url), "utf8"), /to: "\/tiramisu\/abuse-signals"/);
+  assert.match(readFileSync(new URL("../../app/admin/routes.ts", import.meta.url), "utf8"), /route\("abuse-signals", "admin\/abuse-signals.tsx"\)/);
 });

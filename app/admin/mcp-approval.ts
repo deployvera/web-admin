@@ -1,4 +1,7 @@
 // Not: Node birim testleri uzantısız içe aktarmayı çözemez; bu dosya bağımlılıksızdır.
+import type { McpApprovalAction, AdminMcpApproval } from "../shared/admin-types.ts";
+export type { McpApprovalAction, AdminMcpApproval } from "../shared/admin-types.ts";
+
 export type ApprovalState = "pending" | "approved" | "denied" | "expired" | "used";
 
 /** API durumunu ve süreyi tek bir görünür duruma indirger; bilinmeyen durum beklemede sayılmaz. */

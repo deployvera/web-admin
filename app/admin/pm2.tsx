@@ -10,6 +10,7 @@ import { AsyncSection, Card, EmptyState, PageHeader, RefreshButton } from "../cl
 import { actionNeedsConfirm, formatMemoryMb, formatUptime, itemActions, itemKey, itemKind, itemRunning, itemTone } from "./internal-admin";
 import { PM2_LABEL } from "./admin-nav";
 import { isReauthCancelled, useReauth } from "./use-reauth";
+import { groupBlueGreen, groupOwner, groupOwnerValue, groupOwnersDiffer, primaryMember, type Pm2Group } from "../shared/pm2-groups";
 import { ADMIN_USER_SUFFIX } from "./adopt-resources";
 import { BULK_LABEL, NO_OWNER_LABEL, OWNER_COLUMN_LABEL, OWNER_PLACEHOLDER, bulkConfirmMessage, bulkItemCount, canBulkAssign, hostOffersKind, ownerSelectOptions, ownerValue } from "./pm2-owners";
 import { LogOutput } from "../clientarea/deployments/log-output";

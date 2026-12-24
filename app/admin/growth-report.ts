@@ -4,6 +4,8 @@
  * Tanımlar ve sınırlar: host-api docs/ANALYTICS_DEFINITIONS.md. Bot filtresi/kalite işaretleri API'dedir; panel yalnız gösterir.
  */
 
+import type { GrowthBand, FunnelKey, GrowthReport, MeasurementStatus } from "../shared/admin-types.ts";
+export type { GrowthBand, FunnelKey, GrowthReport, MeasurementStatus } from "../shared/admin-types.ts";
 
 type L = Record<"tr" | "en" | "de" | "fr" | "zh", string>;
 export type GrowthLang = keyof L;

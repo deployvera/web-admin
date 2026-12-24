@@ -3,6 +3,9 @@
  * API (host-api GET /admin/abuse-signals) yalnız kural kodu, seviye, etiket, proje adı ve kimlikleri döndürür.
  */
 
+import type { AbuseLevel, AbuseClassification, AbuseStatus, AbuseSignal } from "../shared/admin-types.ts";
+export type { AbuseLevel, AbuseClassification, AbuseStatus, AbuseSignal, AbuseAllowlistEntry } from "../shared/admin-types.ts";
+
 export const ABUSE_CLASSIFICATIONS: readonly AbuseClassification[] = ["MALICIOUS_SUSPECTED", "COMPROMISE_SUSPECTED", "UNDETERMINED"];
 export const ABUSE_STATUSES: readonly AbuseStatus[] = ["OPEN", "RELEASED", "DISMISSED"];
 

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { isInternalBlockedPath, isInternalOnlyPath } from "../../app/lib/internal-access.ts";
 import {
   parseAccessRange, zoneLabel, zoneRank, isAccessEmpty, formatCount, formatPct, probableUserText, barPercent, projectDisplayName, layoutFlows, countryName,
+} from "../../app/shared/access-map.ts";
 
 const pick = (value) => value.tr;
 
@@ -23,6 +24,7 @@ test("nav: access map is an Internal-only admin entry with all five locales", ()
 });
 
 test("route is declared and the page uses the three admin endpoints", () => {
+  assert.match(readFileSync("app/admin/routes.ts", "utf8"), /route\("access", "admin\/access\.tsx"\)/);
   const client = readFileSync("app/api/client.ts", "utf8");
   for (const path of ["/admin/access/summary?range=", "/admin/access/project/", "/admin/access/connections?range="]) assert.ok(client.includes(path), path);
   assert.match(readFileSync("app/admin/deployment-detail.tsx", "utf8"), /internalMode && <Card[^]*\/tiramisu\/access\?project=/);

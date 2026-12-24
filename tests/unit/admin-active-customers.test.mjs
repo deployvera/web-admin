@@ -40,6 +40,7 @@ test("all five locales have identical copy keys and the page is wired (route, na
     assert.deepEqual(Object.keys(activeCopy(lang)).sort(), keys, lang);
     assert.ok(ACTIVE_NAV_LABEL[lang] && activeCopy(lang).window(7) && activeCopy(lang).live(2));
   }
+  assert.match(readFileSync(new URL("../../app/admin/routes.ts", import.meta.url), "utf8"), /active-customers\.tsx/);
   assert.match(readFileSync(new URL("../../app/admin/admin-nav.ts", import.meta.url), "utf8"), /\/tiramisu\/active-customers/);
   const page = readFileSync(new URL("../../app/admin/active-customers.tsx", import.meta.url), "utf8");
   assert.ok(!/csv|download|mailto:/i.test(page), "CSV dışa aktarım ve toplu gönderim yok");

@@ -1,4 +1,6 @@
 /** Yönetim alanı "Veyra" sayfası: metinler (5 dil) ve API yanıt tipleri. */
+export type { VeyraPlatformToken, VeyraAdminStatus } from "../shared/admin-types.ts";
+
 export type Localized = { tr: string; en: string; de: string; fr: string; zh: string };
 
 export const VEYRA_NAV_LABEL: Localized = {

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   PUBLIC_LABEL_PATTERN, RESERVED_PUBLIC_LABELS, checkPublicLabel, defaultPublicLabel, publicHostFor, publicUrlFor, publicUrlFromHost,
   fill, publicAccessCopy, publicAccessErrorText, pageCopy,
+} from "../../app/shared/public-access.ts";
 import { isInternalBlockedPath, isInternalOnlyPath } from "../../app/lib/internal-access.ts";
 
 const LANGS = ["tr", "en", "de", "fr", "zh"];
@@ -80,6 +81,7 @@ test("nav entry, route and path rules", () => {
   const label = nav.match(/export const PUBLIC_APPS_LABEL: Localized = \{([\s\S]*?)\};/)[1];
   assert.match(label, /tr: "Dış ağa açık uygulamalar"/);
   for (const lang of LANGS) assert.match(label, new RegExp(`${lang}: "`));
+  assert.match(readFileSync("app/admin/routes.ts", "utf8"), /route\("public-apps", "admin\/public-apps\.tsx"\)/);
   assert.equal(isInternalOnlyPath("/tiramisu/public-apps"), true);
   assert.equal(isInternalBlockedPath("/tiramisu/public-apps"), false);
   // Özel alan adı sayfaları Dahili kurulumda kapalı

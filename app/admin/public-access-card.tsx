@@ -10,6 +10,7 @@ import { Card } from "../clientarea/ui";
 import { isReauthCancelled, useReauth } from "./use-reauth";
 import {
   checkPublicLabel, defaultPublicLabel, fill, publicAccessCopy as copy, publicAccessErrorText, publicUrlFor, publicUrlFromHost,
+} from "../shared/public-access";
 
 /**
  * Yönetici: uygulamayı dış ağa (internete) açar/kapatır. Yalnız Internal kurulumunda çizilir

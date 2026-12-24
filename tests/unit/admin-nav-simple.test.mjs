@@ -23,6 +23,7 @@ test("Bugün grubu günlük işleri tutar; ana sayfa analiz çekmez", () => {
   for (const path of ["tickets", "abuse-signals", "invoices"]) assert.match(today, new RegExp(`to: "/tiramisu/${path}"`), path);
   const home = readFileSync("app/admin/overview.tsx", "utf8");
   for (const call of ["adminRevenue", "adminAudit", "adminFeedback", "adminAudience", "adminVisitorBehavior"]) assert.ok(!home.includes(call), call);
+  assert.match(readFileSync("app/admin/routes.ts", "utf8"), /route\("stats", "admin\/stats\.tsx"\)/);
 });
 
 test("proje trafiği ve ziyaretçi IP'leri yalnız açılınca çekilir", () => {

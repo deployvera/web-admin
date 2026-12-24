@@ -66,3 +66,4 @@ export const safeResourceLink = (value: string | null): string | null => {
   } catch { return null; }
 };
 
+export { EXISTING_RESOURCE_HINT, EXISTING_RESOURCE_LABEL } from "../shared/existing-resource.ts";

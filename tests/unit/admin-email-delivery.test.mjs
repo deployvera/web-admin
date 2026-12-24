@@ -31,4 +31,5 @@ test("all five locales have the full copy and the nav entry exists", () => {
   }
   assert.equal(kindLabel("unknown_kind", "tr"), "unknown_kind");
   assert.match(readFileSync(new URL("../../app/admin/admin-nav.ts", import.meta.url), "utf8"), /to: "\/tiramisu\/emails"/);
+  assert.match(readFileSync(new URL("../../app/admin/routes.ts", import.meta.url), "utf8"), /route\("emails", "admin\/emails.tsx"\)/);
 });

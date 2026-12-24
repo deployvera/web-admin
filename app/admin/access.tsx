@@ -8,9 +8,11 @@ import { usePreferences } from "../i18n/context";
 import { brandName } from "../lib/brand";
 import { AsyncSection, Card, EmptyState, MetricCard, PageHeader, RefreshButton } from "../clientarea/ui";
 import { ACCESS_LABEL } from "./admin-nav";
+import { AccessFlowDiagram, AccessSeriesBars } from "../shared/access-flow";
 import {
   ACCESS_RANGES, barPercent, countryName, formatCount, formatPct, isAccessEmpty, parseAccessRange, probableUserText,
   projectDisplayName, zoneLabel, type AccessConnections, type AccessIpRow, type AccessProjectDetail, type AccessRange, type AccessSummary, type AccessUser,
+} from "../shared/access-map";
 
 export function meta() {
   return [{ title: `${ACCESS_LABEL.tr} — ${brandName()}` }, { name: "robots", content: "noindex, nofollow" }];

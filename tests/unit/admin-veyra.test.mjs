@@ -14,6 +14,7 @@ test("every Veyra admin string exists in all five locales", () => {
 });
 
 test("route, nav entry and gated API calls exist", () => {
+  assert.match(read("../../app/admin/routes.ts"), /route\("veyra", "admin\/veyra\.tsx"\)/);
   assert.match(read("../../app/admin/admin-nav.ts"), /to: "\/tiramisu\/veyra"/);
   const client = read("../../app/api/client.ts");
   assert.match(client, /adminVeyraStatus:[^\n]*"\/admin\/veyra", \{ auth: true, unlock: true \}/);
