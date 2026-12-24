@@ -1,0 +1,14 @@
+DeployVera Web Admin
+Copyright 2026 Yusuf Celal Çelik
+Licensed under the Functional Source License, Version 1.1, ALv2 Future License (see LICENSE).
+
+The DeployVera name and logo are trademarks and are not licensed.
+
+THIRD-PARTY DATA
+================
+
+app/admin/data/world-map.json: Natural Earth 110m via world-atlas, public domain; shapes of small
+countries missing from 110m come from Natural Earth 10m (also public domain).
+
+app/admin/data/world-cities.json: GeoNames cities15000 (https://www.geonames.org/), CC BY 4.0.
+The admin audience map shows "City data: GeoNames (CC BY 4.0)".
